@@ -39,13 +39,14 @@
     --tint: #27335a;
     --orange: #ff986f;
     --rust: #ffaf8a;
-    --peach: #482c27;
+    --peach: #35283a;
     --danger: #ff9a9f;
   }
 }
 * { box-sizing: border-box; }
 body, h1, h2, h3, p, ul, ol, figure, dl, dd { margin: 0; }
-body { overflow-wrap: anywhere; }
+body { overflow-wrap: anywhere; -webkit-tap-highlight-color: transparent; }
+p { text-wrap: pretty; }
 body:has(dialog[open]) { overflow: hidden; }
 ::selection { color: var(--on-blue); background: var(--blue); }
 * { min-inline-size: 0; }
@@ -104,7 +105,12 @@ input, select {
   font-weight: 470;
   font-size: 1rem;
 }
-select { text-overflow: ellipsis; }
+select {
+  appearance: none; text-overflow: ellipsis; padding-right: 42px;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(-45deg, transparent 50%, currentColor 50%);
+  background-size: 6px 6px; background-repeat: no-repeat;
+  background-position: right 22px center, right 16px center;
+}
 input::placeholder { color: var(--muted); opacity: 1; }
 label { display: grid; gap: 6px; font-size: .96rem; font-weight: 680; }
 label small, .hint { color: var(--muted); font-weight: 450; font-size: .9rem; }

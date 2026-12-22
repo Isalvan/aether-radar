@@ -8,7 +8,7 @@
 
   $effect(() => {
     if (!radar.toast) return
-    const timer = setTimeout(() => radar.toast = null, 4500)
+    const timer = setTimeout(() => radar.toast = null, 3200)
     return () => clearTimeout(timer)
   })
 </script>

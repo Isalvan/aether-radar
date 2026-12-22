@@ -27,7 +27,7 @@
       <a href="#radar" aria-label="Aether Radar, inicio"><Brand /></a>
       {#if demo}<span>Demo</span>{/if}
     </div>
-    <nav aria-label="Principal">
+    <nav aria-label="Principal" style:--at={pages.findIndex(page => page.id === section)}>
       {#each pages as { id, label, Icon }}
         <a href={'#' + id} aria-current={section === id ? 'page' : undefined}>
           <Icon /> {label}
@@ -64,7 +64,12 @@
     }
     nav a { font-size: .81rem; flex-direction: column; justify-content: center; gap: 4px; padding: 9px 0; min-height: 68px; }
     nav a :global(svg) { width: 23px; height: 23px; }
-    nav a[aria-current]::after { inset: -1px 24% auto; }
+    nav a[aria-current]::after { content: none; }
+    /* Una sola marca que se desliza de una sección a otra. */
+    nav::before {
+      content: ''; position: absolute; top: -1px; left: 6%; width: 13%; height: 3px; border-radius: 0 0 3px 3px;
+      background: var(--blue); transform: translateX(calc(var(--at) * 25vw)); transition: transform .28s cubic-bezier(.3, 1.2, .5, 1);
+    }
     nav a:focus-visible { outline-offset: -5px; }
     .badge { position: absolute; top: 4px; left: calc(50% + 6px); }
     button { font-size: .95rem; padding: .65em .95em; }

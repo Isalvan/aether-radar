@@ -14,8 +14,8 @@
     removed: () => void
   } = $props()
 
-  const titles = { buy: 'Marcar como comprado', prices: 'Apuntar un precio', discard: '¿Descartar producto?', delete: '¿Borrar producto?' }
-  const buttons = { buy: 'Marcar como comprado', prices: 'Guardar precio', discard: 'Descartar', delete: 'Borrar definitivamente' }
+  const titles = { buy: '¿Lo has comprado?', prices: 'Apuntar un precio', discard: '¿Descartar producto?', delete: '¿Borrar producto?' }
+  const buttons = { buy: 'Guardar compra', prices: 'Guardar precio', discard: 'Descartar', delete: 'Borrar definitivamente' }
   const results = { buy: 'Compra apuntada.', prices: 'Precio apuntado.', discard: 'Descartado. Ese dinero se queda contigo.', delete: 'Producto borrado.' }
   let price = $state(untrack(() => action === 'buy' ? asInput(product.currentPriceMinor) : ''))
   let pending = $state(false)
@@ -63,9 +63,9 @@
     <div class="actions">
       <button class={['button', {
         danger: action === 'delete',
-        primary: action !== 'delete' && (action !== 'buy' || product.assessment.signal === 'buy'),
+        primary: action !== 'delete',
       }]} disabled={pending}>
-        {pending ? 'Enviando…' : buttons[action]}
+        {pending ? 'Guardando…' : buttons[action]}
       </button>
       <button type="button" class="link" onclick={close} disabled={pending}>Cancelar</button>
     </div>

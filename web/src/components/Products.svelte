@@ -177,8 +177,12 @@
   .amount { container-type: inline-size; flex: 1; display: flex; align-items: center; }
   .amount .price, .line .number { font-size: min(1em, calc(166cqi / var(--chars))); white-space: nowrap; }
   .go { flex: none; width: 44px; height: 44px; font-size: 1.3rem; background: #fffaf0; color: #2445ce; border-radius: 50%; display: grid; place-items: center; transition: transform .18s; }
-  .ticket:is(:hover, :focus-visible) { background: #183abf; }
-  .ticket:is(:hover, :focus-visible) .go { transform: translateX(4px); }
+  .ticket:active { transform: scale(.985); }
+  /* En el móvil :hover se queda puesto después de tocar. */
+  @media (hover: hover) {
+    .ticket:hover { background: #183abf; }
+    .ticket:hover .go { transform: translateX(4px); }
+  }
   .block span { font-size: .65em; color: var(--muted); margin-left: 5px; font-weight: 530; }
   .savings { margin: 24px 0 4px; font-size: clamp(1.18rem, 2vw, 1.45rem); }
   .savings strong { color: var(--blue); font-size: 1.36em; }

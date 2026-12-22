@@ -95,7 +95,7 @@
   </header>
 
   <Decision {product} />
-  {#if a.doubtfulDiscount}
+  {#if a.doubtfulDiscount && !done}
     <div class="notice discount">
       <strong><BadgePercent />Rebaja dudosa</strong>
       <p>La tienda anuncia que antes costaba {money(a.claimedOriginalMinor)}, pero en los 30 días anteriores a la rebaja llegó a estar a {money(a.referenceMinor)}.</p>
@@ -104,15 +104,14 @@
 
   <div class="actions">
     {#if done}
-      <button class="button primary" disabled={busy} onclick={() => run('resume')}><ArchiveRestore />{sending === 'resume' ? 'Guardando…' : 'Volver a vigilar'}</button>
+      <button class="button" disabled={busy} onclick={() => run('resume')}><ArchiveRestore />{sending === 'resume' ? 'Guardando…' : 'Volver a vigilar'}</button>
     {:else}
       {#snippet purchase()}
-        <button class={['button', { primary: buyNow }]} disabled={busy} onclick={() => modal = 'buy'}><ShoppingBag />Marcar como comprado</button>
+        <button class={['button', { primary: buyNow }]} disabled={busy} onclick={() => modal = 'buy'}><ShoppingBag />Ya comprado</button>
       {/snippet}
       {#if buyNow}{@render purchase()}{/if}
-      <button class={['button', { primary: !buyNow }]} disabled={busy} onclick={() => modal = 'prices'}><Plus />Apuntar un precio</button>
+      <button class={['button', { primary: !buyNow }]} disabled={busy} onclick={() => modal = 'prices'}><Plus />Apuntar precio</button>
       {#if !buyNow}{@render purchase()}{/if}
-      <button class="link discard" disabled={busy} onclick={() => modal = 'discard'}><XCircle />Descartar</button>
     {/if}
   </div>
   {#if error}<p class="error" role="alert">{error}</p>{/if}
@@ -129,31 +128,29 @@
     </section>
 
     <div class="notes">
-      <section>
+      {#if !done}<section>
         <div class="picture"><Pig /></div>
         <h2>{euroText(walletName || 'Tu hucha')}</h2>
         {#if !product.walletId}
           <p class="muted">Este producto no tiene hucha.</p>
           {#if !radar.me.flowtConnected}
             <a class="link" href="#ajustes">Conectar Flowt</a>
-          {:else if !done}
+          {:else}
             <button class="link" disabled={busy} onclick={() => modal = 'edit'}>Elegir hucha</button>
           {/if}
         {:else}
           <dl>
             <div><dt>Disponible</dt><dd>{money(a.availableMinor)}</dd></div>
-            <div><dt>Reservado</dt><dd>{money(product.reserveMinor)}</dd></div>
+            {#if product.reserveMinor}<div><dt>Reservado aparte</dt><dd>{money(product.reserveMinor)}</dd></div>{/if}
             {#if a.missingMinor !== null && a.missingMinor > 0}
               <div><dt>Te faltan</dt><dd>{money(a.missingMinor)}</dd></div>
             {/if}
           </dl>
           {#if a.availableMinor === null || a.signal === 'money_unknown'}
             <p class="hint">No se ha podido confirmar el saldo en Flowt. Puedes seguir vigilando el precio.</p>
-          {:else}
-            <p class="hint">El disponible ya descuenta tu reserva. El radar no mueve dinero.</p>
           {/if}
         {/if}
-      </section>
+      </section>{/if}
       <section>
         <div class="picture">
           <svg viewBox="0 0 70 70" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true">
@@ -193,7 +190,8 @@
       </section>
     </div>
   </div>
-  <footer>
+  <footer class="row">
+    {#if !done}<button class="link discard" onclick={() => modal = 'discard'} disabled={busy}><XCircle />Descartar</button>{/if}
     <button class="link danger" onclick={() => modal = 'delete'} disabled={busy}><Trash2 />Borrar producto</button>
   </footer>
 </article>
@@ -213,7 +211,7 @@
   .discount strong, .issue, .checking { display: flex; align-items: center; gap: 8px; }
   .discount p { margin-top: 4px; }
   .actions { margin: 22px 0 12px; }
-  .discard { margin-left: auto; color: var(--muted); }
+  .discard { color: var(--muted); }
   .body { margin-top: clamp(30px, 3.8vw, 52px); }
   h2 { font-size: clamp(1.55rem, 2.45vw, 2rem); margin-bottom: 16px; }
   .drawing { min-height: 300px; color: var(--muted); }
@@ -240,11 +238,12 @@
   @media (max-width: 760px) {
     .tools { margin-bottom: 8px; }
     header { gap: 2px; margin-bottom: 16px; }
-    .discard { margin-left: 0; }
     .notes { grid-template-columns: 1fr; }
   }
   @media (max-width: 620px) {
-    .actions { display: grid; grid-template-columns: 1fr; margin-top: 16px; gap: 8px; }
-    .body { margin-top: 18px; }
+    .actions { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; margin-top: 14px; gap: 10px; }
+    .actions .button { padding-inline: .6em; }
+    .body { margin-top: 28px; }
   }
+  @media (max-width: 359px) { .actions .button :global(svg) { display: none; } }
 </style>

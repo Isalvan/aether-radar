@@ -16,9 +16,16 @@
     learning: ['Aún es', 'pronto'],
     money_unknown: ['Saldo sin', 'confirmar'],
   }
+  // Borde ondulado de sello de caucho.
+  const scallop = 'M' + Array.from({ length: 16 }, (_, i) => {
+    const at = (turn: number, radius: number) => [60 + radius * Math.cos(turn * Math.PI / 8), 60 + radius * Math.sin(turn * Math.PI / 8)].map(n => n.toFixed(1)).join(' ')
+    return (i ? '' : at(0, 49)) + 'Q' + at(i + .5, 59) + ' ' + at(i + 1, 49)
+  }).join('') + 'Z'
   let signal = $derived(product.assessment.signal)
   let done = $derived(closed(product))
-  let amount = $derived(product.currentPriceMinor === null ? 'Sin leer' : money(product.currentPriceMinor))
+  let paid = $derived(product.status === 'bought' ? product.boughtPriceMinor : null)
+  let price = $derived(paid ?? product.currentPriceMinor)
+  let amount = $derived(price === null ? 'Sin leer' : money(price))
   // El sello solo cae cuando se cierra delante de ti, no al abrir la ficha.
   const before = untrack(() => product.status)
   let failedImage = $state('')
@@ -28,12 +35,12 @@
 <section class={['ticket', { ready: !done && signal === 'buy', done }]} aria-live="polite">
   <div class="decision">
     {#if done}
-      <h2 class={{ stamp: product.status !== before }}>{product.status === 'bought' ? 'Comprado' : 'Descartado'}</h2>
+      <h2>{product.status === 'bought' ? 'Comprado' : 'Descartado'}</h2>
       <p>
-        {#if product.status === 'bought' && product.boughtPriceMinor !== null}
-          Pagaste {money(product.boughtPriceMinor)}{product.closedAt ? ' · ' : ''}
+        {#if product.closedAt}El {date(product.closedAt)}.{/if}
+        {#if paid !== null && product.currentPriceMinor !== null && paid !== product.currentPriceMinor}
+          El último precio visto es {money(product.currentPriceMinor)}.
         {/if}
-        {#if product.closedAt}{date(product.closedAt)}{/if}
       </p>
     {:else}
       <h2>{verdicts[signal][0]} <em>{verdicts[signal][1]}{#key signal}<svg viewBox="0 0 200 16" preserveAspectRatio="none" aria-hidden="true">
@@ -46,11 +53,17 @@
     <div class="photo">
       <img src={image} alt="" referrerpolicy="no-referrer" onerror={() => failedImage = image || ''} />
     </div>
+  {:else if done}
+    <svg class={['seal', { stamp: product.status !== before }]} viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path stroke-width="4" d={scallop}/>
+      <circle cx="60" cy="60" r="38" stroke-width="2.5" stroke-dasharray="1 7"/>
+      <path stroke-width="9" d={product.status === 'bought' ? 'M42 61 55 74 80 47' : 'M46 46 74 74M74 46 46 74'}/>
+    </svg>
   {:else}
     <div class="mascot"><Lookout peek /></div>
   {/if}
   <div class="stub">
-    <span>{done ? 'Último precio' : 'Precio actual'}</span>
+    <span>{paid !== null ? 'Pagaste' : done ? 'Último precio' : 'Precio actual'}</span>
     {#key amount}
       <strong class="display price" style:--chars={amount.length} in:fly={{ y: 16, duration: ms(260) }}>{amount}</strong>
     {/key}
@@ -67,6 +80,8 @@
     align-items: center;
     border-radius: 18px;
     isolation: isolate;
+    /* El sello cae a doble tamaño: no debe ensanchar la página. */
+    overflow: clip; overflow-clip-margin: 14px;
     view-transition-name: vale;
     transition: background-color .3s, color .3s;
   }
@@ -78,8 +93,9 @@
   .ready em { color: inherit; }
   em svg { position: absolute; width: 100%; height: .2em; bottom: -.035em; left: 0; z-index: -1; animation: underline .42s .2s ease-out backwards; }
   @keyframes underline { from { clip-path: inset(-50% 100% -50% 0); } to { clip-path: inset(-50% 0 -50% 0); } }
-  .stamp { transform-origin: 0 60%; animation: stamp .34s cubic-bezier(.3, 1.5, .5, 1); }
-  @keyframes stamp { from { opacity: 0; transform: scale(1.5) rotate(-5deg); } }
+  .seal { width: min(100%, 140px); padding: 8px; justify-self: center; color: var(--rust); transform: rotate(-11deg); }
+  .stamp { animation: stamp .36s .12s cubic-bezier(.3, 1.4, .5, 1) backwards; }
+  @keyframes stamp { from { opacity: 0; transform: rotate(4deg) scale(2); } }
   p { margin-top: 20px; font-size: clamp(1.05rem, 1.54vw, 1.28rem); max-width: 39ch; }
   p:empty { display: none; }
   .mascot { align-self: end; margin-right: 10px; }
@@ -110,8 +126,9 @@
     .decision { padding: 23px 21px; }
     h2 { font-size: clamp(1.95rem, 8.6vw, 2.8rem); }
     p { margin-top: 15px; }
-    .photo, .mascot { grid-area: 2 / 1; justify-self: end; z-index: 1; margin-right: 12px; }
+    .photo, .mascot, .seal { grid-area: 2 / 1; justify-self: end; z-index: 1; margin-right: 12px; }
     .mascot { width: min(31%, 145px); }
+    .seal { width: 108px; }
     .photo { width: min(30%, 110px); padding: 12px 6px; }
     img { border-width: 4px; }
     .stub { grid-area: 2 / 1; padding: 17px 36% 17px 21px; align-items: start; border-left: 0; border-top: 2px dashed var(--seam); }

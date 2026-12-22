@@ -64,6 +64,8 @@
   @keyframes dim { from { opacity: 0; } }
   @media (max-width: 540px) {
     dialog { margin: auto auto 0; width: 100%; padding-bottom: max(24px, env(safe-area-inset-bottom)); border: 0; border-radius: 20px 20px 0 0; }
+    dialog :global(form .actions .button) { flex: 1; }
+    dialog :global(form .actions .link) { padding-inline: 14px; }
     dialog[open] { animation: sheet .26s cubic-bezier(.2, .8, .3, 1); }
     @keyframes sheet { from { transform: translateY(60%); opacity: 0; } }
   }

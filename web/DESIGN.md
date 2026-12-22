@@ -6,11 +6,13 @@ La pregunta «¿Lo compro o espero?» se lee en dos tiempos, como un diálogo en
 
 **Letra.** Bricolage Grotesque gruesa, con espaciado natural y un ligero margen entre letras. En titulares y precios fijamos el tamaño óptico en 32. Fraunces en cursiva para la duda y la respuesta. DM Sans para leer motivos, navegar y escribir. Cifras tabulares donde se comparan importes. El euro viaja siempre con su cifra.
 
-**Composición.** Una hoja de hasta 1160 px con márgenes fluidos. Portada a dos mitades con tres viñetas al pie. Dentro, una columna de billetes y luego una lista pautada. En la ficha se abre el billete para leer la decisión y el motivo junto al precio. Si conviene esperar, la tinta azul se aclara y la acción principal es apuntar un precio. La foto puede ocupar el lugar de la mascota. En móvil el talón pasa debajo y la navegación baja al pulgar.
+**Composición.** Una hoja de hasta 1160 px con márgenes fluidos. Portada a dos mitades con tres viñetas al pie. Dentro, una columna de billetes y luego una lista pautada. En la ficha se abre el billete para leer la decisión y el motivo junto al precio. Si conviene esperar, la tinta azul se aclara y la acción principal es apuntar un precio. Dos acciones a la vista; descartar y borrar, al pie. La foto puede ocupar el lugar de la mascota. En móvil el talón pasa debajo y la navegación baja al pulgar.
 
 **Historial.** Una línea de precio y otra de objetivo, con su rótulo. Nada más: ni rayados, ni puntos, ni leyenda. El último precio llega hasta hoy en un trazo más claro. La guía vertical solo aparece al tocar. El mínimo y lo habitual se cuentan en una frase. Con una sola lectura no hay gráfica. Usamos marcas redondas y un rango de al menos el 10 % del precio central o 4 €.
 
 **Movimiento.** Cada animación cuenta algo y dura menos de medio segundo; solo la gráfica se toma tres cuartos en dibujarse. El vale de la lista crece hasta ser la ficha y vuelve a su sitio al cerrarla. El subrayado del veredicto se traza, el sello de «Comprado» cae y el precio nuevo sube. La lista entra escalonada una sola vez por sesión. Nada se mueve en bucle salvo la espera. En JavaScript, las duraciones pasan por `ms()` de `lib/motion.ts` para respetar el movimiento reducido.
+
+**Cerrados.** Lo comprado o descartado cambia la mascota por un sello de caucho y enseña solo lo que aún importa: cuánto pagaste, cuándo y el historial. Sin rebajas, objetivo ni hucha.
 
 **Respuestas.** Guardar, comprar, descartar o borrar se confirma con un aviso breve al pie. Mientras llegan los datos, su hueco ya está dibujado. El buscador aparece a partir de nueve productos.
 

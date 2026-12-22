@@ -45,7 +45,7 @@
     <p>El radar solo consulta el saldo de tus huchas. No puede mover dinero.</p>
     {#if status}<p class="feedback" role="status">{status}</p>{/if}
     {#if radar.me.demo}
-      <p class="notice">Las huchas de la demo son ficticias. Entra con tu token personal para conectar tu cuenta de Flowt.</p>
+      <p class="hint" style:margin-top="8px">Las huchas de la demo son ficticias. Entra con tu token personal para conectar tu cuenta de Flowt.</p>
     {/if}
     {#if radar.me.flowtConnected}
       {#if radar.walletError}

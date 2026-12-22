@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte'
+  import ChevronDown from '@lucide/svelte/icons/chevron-down'
   import Table2 from '@lucide/svelte/icons/table-2'
   import { chart, chartHeight, goalPosition, move, nearest } from '../lib/chart.ts'
   import { money } from '../lib/money.ts'
@@ -13,7 +14,7 @@
   let now = $state(Date.now())
   let labelWidth = $state(0)
   let labelHeight = $state(0)
-  let plot = $derived(chart(readings, width, assessment, done ? null : now))
+  let plot = $derived(chart(readings, width, done ? { goalPriceMinor: null } : assessment, done ? null : now))
   let label = $derived(goalPosition(plot, width, labelWidth, labelHeight))
   let index = $derived(Math.min(selected ?? readings.length - 1, readings.length - 1))
   let point = $derived(plot.points[index])
@@ -127,7 +128,7 @@
 
 {#if readings.length > 1}
   <details>
-    <summary><Table2 />Ver tabla de precios</summary>
+    <summary><Table2 />Todos los precios<ChevronDown /></summary>
     <div class="records" role="region" aria-label="Lecturas de precio">
       <table>
         <thead><tr><th>Fecha</th><th>Origen</th><th>Precio</th></tr></thead>
@@ -177,8 +178,10 @@
   .summary { margin-top: 20px; }
   details { margin-top: 12px; }
   summary { display: flex; min-height: 44px; align-items: center; gap: 8px; color: var(--blue); font-weight: 680; }
-  summary::after { content: '+'; }
-  details[open] summary::after { content: '−'; }
+  summary { list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  summary > :global(svg:last-child) { transition: transform .22s; }
+  details[open] summary > :global(svg:last-child) { transform: rotate(180deg); }
   .records { margin-block: 10px; }
   table { width: 100%; table-layout: fixed; border-collapse: collapse; text-align: left; font-size: .91rem; }
   th { position: sticky; top: 0; background: var(--paper); }
