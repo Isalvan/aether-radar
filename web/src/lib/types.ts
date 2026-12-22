@@ -6,7 +6,7 @@ export interface Session {
   token: string | null
 }
 
-export type Signal = 'buy' | 'wait_price' | 'wait_money' | 'wait_both' | 'learning' | 'money_unknown'
+export type Signal = 'buy' | 'wait_price' | 'wait_money' | 'wait_both' | 'learning' | 'money_unknown' | 'sold_out'
 
 export interface Assessment {
   signal: Signal

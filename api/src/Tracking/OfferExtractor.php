@@ -11,6 +11,9 @@ use Symfony\Component\DomCrawler\Crawler;
  */
 final class OfferExtractor
 {
+    private const string NOT_EUROS = 'El precio no está en euros, y de momento solo vigilo euros.';
+    private const string SOLD_OUT = 'Está agotado en la tienda.';
+
     public function extract(string $html): ShopOffer
     {
         $crawler = new Crawler($html);
@@ -67,6 +70,7 @@ final class OfferExtractor
             return null;
         }
         $best = null;
+        $problem = null;
         foreach (array_is_list($offers) ? $offers : [$offers] as $offer) {
             if (!\is_array($offer)) {
                 continue;
@@ -78,13 +82,30 @@ final class OfferExtractor
             if (null === $price) {
                 continue;
             }
-            $this->requireEuros($currency);
+            if (!$this->isEuro($currency)) {
+                $problem ??= self::NOT_EUROS;
+                continue;
+            }
+            // Un precio que no se puede pagar no es una oportunidad.
+            if ($this->isSoldOut($offer['availability'] ?? null)) {
+                $problem = self::SOLD_OUT;
+                continue;
+            }
             if (null === $best || $price < $best[0]) {
                 $best = [$price, $offer];
             }
         }
 
+        if (null === $best && null !== $problem) {
+            throw new PriceUnavailable($problem, self::SOLD_OUT === $problem);
+        }
+
         return $best;
+    }
+
+    private function isSoldOut(mixed $availability): bool
+    {
+        return \is_string($availability) && 1 === preg_match('/(OutOfStock|SoldOut|Discontinued|out of stock|^oos)$/i', trim($availability));
     }
 
     /** @param array<mixed> $offer */
@@ -138,7 +159,14 @@ final class OfferExtractor
         if (null === $price) {
             return null;
         }
-        $this->requireEuros($currency ?? 'EUR');
+        if (!$this->isEuro($currency ?? 'EUR')) {
+            throw new PriceUnavailable(self::NOT_EUROS);
+        }
+        $availability = $crawler->filter('[itemprop="availability"]')->first();
+        if ($this->isSoldOut($this->attribute($crawler, 'meta[property="product:availability"], meta[property="og:availability"]'))
+            || (0 < $availability->count() && $this->isSoldOut($availability->attr('href') ?? $availability->attr('content')))) {
+            throw new PriceUnavailable(self::SOLD_OUT, true);
+        }
         $original = MoneyParser::toMinor($this->attribute($crawler, 'meta[property="product:original_price:amount"]'));
 
         return new ShopOffer(
@@ -164,11 +192,9 @@ final class OfferExtractor
         return [] !== array_filter($types, static fn (string $t): bool => $t === $type || str_ends_with($t, '/'.$type));
     }
 
-    private function requireEuros(mixed $currency): void
+    private function isEuro(mixed $currency): bool
     {
-        if (!\is_string($currency) || !\in_array(strtoupper(trim($currency)), ['EUR', '€'], true)) {
-            throw new PriceUnavailable('El precio no está en euros, y de momento solo vigilo euros.');
-        }
+        return \is_string($currency) && \in_array(strtoupper(trim($currency)), ['EUR', '€'], true);
     }
 
     private function text(mixed $value): ?string

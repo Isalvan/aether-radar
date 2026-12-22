@@ -103,6 +103,27 @@ final class ProductTest extends ApiCase
         self::assertStringContainsString('a mano', $product['lastError']);
     }
 
+    public function testLoAgotadoDejaDeRecomendarseYAvisaCuandoVuelve(): void
+    {
+        $token = $this->account();
+        $product = $this->api('POST', '/products', $token, ['url' => 'https://tienda.test/x', 'targetPriceMinor' => 10000]);
+        $this->shopReturns(
+            new MockResponse(\sprintf(self::PAGE, '99.90')),
+            new MockResponse(str_replace('"EUR"', '"EUR","availability":"https://schema.org/OutOfStock"', \sprintf(self::PAGE, '89.90'))),
+            new MockResponse(\sprintf(self::PAGE, '95')),
+        );
+        $handler = static::getContainer()->get(CheckPriceHandler::class);
+        $seen = [];
+        for ($i = 0; $i < 3; ++$i) {
+            $handler(new CheckPrice($product['id']));
+            $this->em()->getConnection()->executeStatement("UPDATE product SET last_checked_at = now() - interval '1 day'");
+            $current = $this->api('GET', '/products/'.$product['id'], $token);
+            $seen[] = [$current['assessment']['signal'], $current['status'], $current['currentPriceMinor']];
+        }
+        self::assertSame([['buy', 'ready', 9990], ['sold_out', 'watching', 9990], ['buy', 'ready', 9500]], $seen);
+        self::assertCount(2, $this->api('GET', '/alerts', $token));
+    }
+
     public function testBuenPrecioSinDineroEsperaYAvisaCuandoFlowtLlega(): void
     {
         $token = $this->account();

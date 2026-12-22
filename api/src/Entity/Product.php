@@ -106,6 +106,10 @@ class Product
     #[Groups(['product:read'])]
     private ?string $lastError = null;
 
+    /** La tienda ha dicho que no queda. El último precio se conserva, pero ya no sirve para comprar. */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $soldOut = false;
+
     #[ORM\Column]
     private int $failures = 0;
 
@@ -269,6 +273,18 @@ class Product
     public function priceSeen(int $priceMinor): void
     {
         $this->currentPriceMinor = $priceMinor;
+        $this->soldOut = false;
+    }
+
+    public function isSoldOut(): bool
+    {
+        return $this->soldOut;
+    }
+
+    public function checkedSoldOut(\DateTimeImmutable $now): void
+    {
+        $this->checkSucceeded($now);
+        $this->soldOut = true;
     }
 
     public function checkSucceeded(\DateTimeImmutable $now): void

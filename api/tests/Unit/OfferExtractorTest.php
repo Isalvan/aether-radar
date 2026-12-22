@@ -59,6 +59,35 @@ final class OfferExtractorTest extends TestCase
         self::assertSame(1995, (new OfferExtractor())->extract('<div itemscope><span itemprop="price">19,95 €</span></div>')->priceMinor);
     }
 
+    public function testSaltaLoAgotadoYLasOtrasMonedas(): void
+    {
+        $offer = (new OfferExtractor())->extract(self::jsonLd(['@type' => 'Product', 'offers' => [
+            ['price' => 10, 'priceCurrency' => 'EUR', 'availability' => 'https://schema.org/OutOfStock'],
+            ['price' => 12, 'priceCurrency' => 'USD'],
+            ['price' => 15, 'priceCurrency' => 'EUR', 'availability' => 'https://schema.org/InStock'],
+        ]]));
+        self::assertSame(1500, $offer->priceMinor);
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function soldOut(): iterable
+    {
+        yield 'JSON-LD' => [self::jsonLd(['@type' => 'Product', 'offers' => ['price' => 10, 'priceCurrency' => 'EUR', 'availability' => 'http://schema.org/SoldOut']])];
+        yield 'metaetiquetas' => ['<meta property="product:price:amount" content="89,90"><meta property="product:availability" content="out of stock">'];
+        yield 'microdatos' => ['<span itemprop="price" content="19.95"></span><link itemprop="availability" href="https://schema.org/OutOfStock">'];
+    }
+
+    #[DataProvider('soldOut')]
+    public function testDistingueLoAgotado(string $html): void
+    {
+        try {
+            (new OfferExtractor())->extract($html);
+            self::fail('Debía avisar de que está agotado.');
+        } catch (PriceUnavailable $e) {
+            self::assertTrue($e->soldOut);
+        }
+    }
+
     /** @return iterable<string, array{string}> */
     public static function unreadable(): iterable
     {

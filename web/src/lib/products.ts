@@ -5,9 +5,10 @@ export const labels: Record<Signal, string> = {
   buy: 'Compra ahora',
   wait_price: 'Precio alto',
   wait_money: 'Falta dinero',
-  wait_both: 'Precio y dinero',
+  wait_both: 'Ni precio ni dinero',
   learning: 'Sin historial suficiente',
   money_unknown: 'Saldo sin confirmar',
+  sold_out: 'Agotado',
 }
 
 export function closed(product: Product) {

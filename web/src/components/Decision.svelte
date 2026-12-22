@@ -15,6 +15,7 @@
     wait_both: ['Mejor', 'espera'],
     learning: ['Aún es', 'pronto'],
     money_unknown: ['Saldo sin', 'confirmar'],
+    sold_out: ['Está', 'agotado'],
   }
   // Borde ondulado de sello de caucho.
   const scallop = 'M' + Array.from({ length: 16 }, (_, i) => {
@@ -63,7 +64,7 @@
     <div class="mascot"><Lookout peek /></div>
   {/if}
   <div class="stub">
-    <span>{paid !== null ? 'Pagaste' : done ? 'Último precio' : 'Precio actual'}</span>
+    <span>{paid !== null ? 'Pagaste' : done ? 'Último precio' : signal === 'sold_out' ? 'Último precio' : 'Precio actual'}</span>
     {#key amount}
       <strong class="display price" style:--chars={amount.length} in:fly={{ y: 16, duration: ms(260) }}>{amount}</strong>
     {/key}

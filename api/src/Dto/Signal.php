@@ -12,4 +12,6 @@ enum Signal: string
     case Learning = 'learning';
     /** El precio es bueno, pero Flowt no responde. */
     case MoneyUnknown = 'money_unknown';
+    /** La tienda no tiene unidades. */
+    case SoldOut = 'sold_out';
 }

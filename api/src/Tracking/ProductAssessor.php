@@ -67,6 +67,7 @@ final class ProductAssessor
         $moneyShort = null !== $missing && $missing > 0;
 
         $signal = match (true) {
+            $product->isSoldOut() => Signal::SoldOut,
             null === $price, null === $report->goalMinor => Signal::Learning,
             $goodPrice && $linked && null === $wallet => Signal::MoneyUnknown,
             $goodPrice && !$moneyShort => Signal::Buy,
@@ -77,6 +78,7 @@ final class ProductAssessor
 
         $walletName = $wallet->name ?? '';
         $reason = match ($signal) {
+            Signal::SoldOut => 'No queda en la tienda. Te aviso si vuelve a buen precio.',
             Signal::Learning => null === $price
                 ? 'Todavía no he visto ningún precio.'
                 : \sprintf('Me faltan %d días de historial para saber si %s es buen precio.', max(1, PriceAnalyzer::MIN_HISTORY_DAYS - $report->historyDays), Money::format($price)),
@@ -106,7 +108,7 @@ final class ProductAssessor
 
     private function distance(Signal $signal, ?int $price, ?int $goal, ?int $missing): float
     {
-        if (Signal::Learning === $signal || null === $price || null === $goal) {
+        if (\in_array($signal, [Signal::Learning, Signal::SoldOut], true) || null === $price || null === $goal) {
             return 1.0;
         }
         // Un precio un 50 % por encima del objetivo ya está en el borde del radar.

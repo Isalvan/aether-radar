@@ -181,7 +181,8 @@
   <Header section={page} unread={radar.unread} demo={radar.me.demo} add={() => adding = true} />
   <main class="wrap page" tabindex="-1" bind:this={main}>
     {#if storageError}<p class="notice" role="alert">Este navegador no permite guardar el token. La sesión se perderá al recargar.</p>{/if}
-    {#if radar.walletError && current.page !== 'ajustes'}
+    <!-- Si ha caído todo, basta con un aviso. -->
+    {#if radar.walletError && current.page !== 'ajustes' && !radar.listError && !radar.alertError}
       <div class="notice row" role="status">{radar.walletError} <button class="link" onclick={() => radar?.loadWallets()}>Reintentar</button></div>
     {/if}
     {#if current.page === 'ajustes'}

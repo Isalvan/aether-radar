@@ -241,9 +241,10 @@
     .notes { grid-template-columns: 1fr; }
   }
   @media (max-width: 620px) {
-    .actions { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; margin-top: 14px; gap: 10px; }
-    .actions .button { padding-inline: .6em; }
+    .actions { margin-top: 14px; gap: 10px; }
+    /* Con letra grande pasan a dos filas en vez de partir palabras. */
+    .actions .button { flex: 1 1 0; min-inline-size: max-content; padding-inline: .6em; white-space: nowrap; }
     .body { margin-top: 28px; }
   }
-  @media (max-width: 359px) { .actions .button :global(svg) { display: none; } }
+  @media (max-width: 379px) { .actions .button :global(svg) { display: none; } }
 </style>

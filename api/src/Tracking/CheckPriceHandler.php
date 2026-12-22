@@ -49,8 +49,13 @@ final class CheckPriceHandler
         try {
             $offer = $this->extractor->extract($this->fetcher->fetch($product->getUrl()));
         } catch (PriceUnavailable $e) {
-            $product->checkFailed($e->getMessage(), $now);
-            $this->entityManager->flush();
+            if ($e->soldOut) {
+                $product->checkedSoldOut($now);
+                $this->evaluator->evaluate($product);
+            } else {
+                $product->checkFailed($e->getMessage(), $now);
+                $this->entityManager->flush();
+            }
 
             return;
         }
