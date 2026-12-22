@@ -90,6 +90,8 @@ test('la búsqueda ignora tildes, mayúsculas y el orden de las palabras', () =>
 test('al compartir se encuentra el enlace aunque llegue dentro del texto', () => {
   assert.equal(sharedLink('?title=Oferta&text=' + encodeURIComponent('Mira esto https://tienda.es/p?id=2 de Tienda')), 'https://tienda.es/p?id=2')
   assert.equal(sharedLink('?url=https%3A%2F%2Fa.es&text=https%3A%2F%2Fb.es'), 'https://a.es')
+  assert.equal(sharedLink('?text=' + encodeURIComponent('Mira (https://tienda.es/p/123).')), 'https://tienda.es/p/123')
+  assert.equal(sharedLink('?text=' + encodeURIComponent('https://tienda.es/p_(azul).')), 'https://tienda.es/p_(azul)')
   assert.equal(sharedLink('?text=javascript:alert(1)'), '')
   assert.equal(sharedLink(''), '')
 })

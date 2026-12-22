@@ -102,10 +102,9 @@ test('limita la espera y descarta resultados tardíos después de borrar', async
   assert.deepEqual(radar.checking, [])
   const delayed = Promise.withResolvers<Product>()
   radar.client.product = async () => delayed.promise
-  radar.client.remove = async () => {}
   radar.poll(first)
   const pending = next()
-  await radar.remove(first.id)
+  radar.forget(first.id)
   delayed.resolve({ ...first, lastCheckedAt: first.createdAt })
   await pending
   assert.ok(!radar.products.some(p => p.id === first.id))

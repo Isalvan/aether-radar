@@ -28,7 +28,7 @@
     pending = true
     try {
       if (action === 'delete') {
-        await radar.remove(product.id)
+        await radar.client.remove(product.id)
         removed()
       } else {
         const value = action === 'discard' ? undefined : amount(price, 'El precio')

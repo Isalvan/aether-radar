@@ -62,6 +62,7 @@
         localStorage.setItem(storageKey, token)
         storageError = false
       } catch { storageError = true }
+      closeDialogs()
       radar = new Radar({ ...session, token: null }, token, () => logout(true))
       savedKey = ''
       restoring = false
@@ -79,16 +80,21 @@
     else radar?.refresh()
   }
 
-  async function navigate() {
+  // Un diálogo que aún se está cerrando no dejaría mover el foco.
+  function closeDialogs() {
+    for (const dialog of document.querySelectorAll('dialog')) dialog.close()
+  }
+
+  async function navigate(prepare?: () => void) {
     const next = route(location.hash)
     stopAdding()
     if (next.page === 'avisos') void radar?.loadAlerts(true)
     opened = next.id || current.id || ''
     await tick()
-    // Un diálogo que aún se está cerrando no dejaría mover el foco.
-    for (const dialog of document.querySelectorAll('dialog')) dialog.close()
+    closeDialogs()
     await morph(async () => {
       const previous = current
+      prepare?.()
       current = next
       await tick()
       place(previous)
@@ -119,8 +125,10 @@
   }
 
   function removed() {
+    const id = current.id!
     history.replaceState(null, '', '#' + page)
-    void navigate()
+    // Se quita junto con la ficha para que no asome «Producto no encontrado».
+    void navigate(() => radar?.forget(id))
   }
 
   onMount(() => {
@@ -154,7 +162,7 @@
 <svelte:head>
   <title>{radar ? (product?.name || titles[page]) + ' · Aether Radar' : 'Aether Radar · ¿Lo compro o espero?'}</title>
 </svelte:head>
-<svelte:window onhashchange={navigate} onoffline={() => online = false} ononline={() => { online = true; retry() }} />
+<svelte:window onhashchange={() => navigate()} onoffline={() => online = false} ononline={() => { online = true; retry() }} />
 
 {#if !online}<p class="notice banner" role="status">{offline}</p>{/if}
 {#if restoring}
@@ -193,7 +201,7 @@
           <div class="empty"><h1>Producto no encontrado</h1><a class="link" href="#radar">Volver a mi radar</a></div>
         {/if}
       {:else if radar.products.length || !radar.listError}
-        <Products {radar} {opened} archive={page === 'cerrados'} add={() => adding = true} />
+        {#key page}<Products {radar} {opened} archive={page === 'cerrados'} add={() => adding = true} />{/key}
       {/if}
     {/if}
   </main>

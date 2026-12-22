@@ -10,4 +10,8 @@ La pregunta «¿Lo compro o espero?» se lee en dos tiempos, como un diálogo en
 
 **Historial.** Una línea de precio y otra de objetivo, con su rótulo. Nada más: ni rayados, ni puntos, ni leyenda. El último precio llega hasta hoy en un trazo más claro. La guía vertical solo aparece al tocar. El mínimo y lo habitual se cuentan en una frase. Con una sola lectura no hay gráfica. Usamos marcas redondas y un rango de al menos el 10 % del precio central o 4 €.
 
+**Movimiento.** Cada animación cuenta algo y dura menos de medio segundo; solo la gráfica se toma tres cuartos en dibujarse. El vale de la lista crece hasta ser la ficha y vuelve a su sitio al cerrarla. El subrayado del veredicto se traza, el sello de «Comprado» cae y el precio nuevo sube. La lista entra escalonada una sola vez por sesión. Nada se mueve en bucle salvo la espera. En JavaScript, las duraciones pasan por `ms()` de `lib/motion.ts` para respetar el movimiento reducido.
+
+**Respuestas.** Guardar, comprar, descartar o borrar se confirma con un aviso breve al pie. Mientras llegan los datos, su hueco ya está dibujado. El buscador aparece a partir de nueve productos.
+
 **Firma.** Los oculares, el puente naranja y las dos lentes identifican los prismáticos incluso a 24 px. Un ajuste de las lentes de la mascota, la flecha del talón y la guía de lectura dan vida al papel. Sin movimiento automático si se pide reducirlo.

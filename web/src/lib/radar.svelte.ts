@@ -119,8 +119,8 @@ export class Radar {
       : [product, ...this.products]
   }
 
-  async remove(id: string) {
-    await this.client.remove(id)
+  // El producto ya está borrado en el servidor.
+  forget(id: string) {
     this.stopPoll(id)
     if (this.loading) void this.loadProducts()
     this.products = this.products.filter(p => p.id !== id)

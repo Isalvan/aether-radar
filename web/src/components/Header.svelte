@@ -42,7 +42,7 @@
 </header>
 
 <style>
-  header { border-bottom: 1px solid var(--line); }
+  header { border-bottom: 1px solid var(--line); view-transition-name: header; position: relative; z-index: 4; }
   .wrap { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 88px; }
   .logo, .logo a { display: flex; align-items: center; gap: 12px; min-height: 44px; }
   .logo > span { border: 1px solid var(--edge); color: var(--muted); font-size: .79rem; padding: 2px 6px; border-radius: 5px; font-weight: 630; }

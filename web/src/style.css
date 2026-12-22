@@ -148,9 +148,13 @@ details::details-content { block-size: 0; overflow: clip; transition: block-size
 details[open]::details-content { block-size: auto; }
 ::view-transition { pointer-events: none; }
 ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: .24s; }
+/* La pantalla vieja se va antes de que llegue la nueva: así no se mezclan los textos. */
+::view-transition-old(root) { animation-duration: .09s; }
+::view-transition-new(root) { animation: arrive-page .19s .07s ease-out both; }
+@keyframes arrive-page { from { opacity: 0; } }
 ::view-transition-group(vale) { animation-timing-function: cubic-bezier(.2, .8, .3, 1); }
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  *, *::before, *::after, ::backdrop, ::details-content { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
 @media (forced-colors: active) {
   :focus-visible { outline-color: Highlight; }

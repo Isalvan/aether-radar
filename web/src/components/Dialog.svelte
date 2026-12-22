@@ -14,6 +14,11 @@
   let modal: HTMLDialogElement
   const heading = $props.id()
 
+  // Al navegar se cierra antes: esperar su salida dejaría dos pantallas a la vez.
+  function leave(node: HTMLDialogElement) {
+    return node.open ? fly(node, { y: 14, duration: ms(140) }) : { duration: 0 }
+  }
+
   onMount(() => {
     modal.showModal()
     const field = modal.querySelector<HTMLInputElement>('input:not([disabled])')
@@ -22,7 +27,7 @@
   })
 </script>
 
-<dialog bind:this={modal} aria-labelledby={heading} out:fly|global={{ y: 14, duration: ms(140) }} oncancel={(event) => {
+<dialog bind:this={modal} aria-labelledby={heading} out:leave|global oncancel={(event) => {
   event.preventDefault()
   if (!busy) close()
 }}>

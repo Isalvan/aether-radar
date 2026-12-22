@@ -12,7 +12,10 @@ export function sharedLink(search: string) {
   const params = new URLSearchParams(search)
   for (const key of ['url', 'text', 'title']) {
     const link = /https?:\/\/\S+/i.exec(params.get(key) ?? '')
-    if (link) return link[0]
+    if (!link) continue
+    const url = link[0].replace(/[.,;:!?'"»”)\]]+$/, '')
+    // El paréntesis final solo es del enlace si se abrió dentro de él.
+    return url.includes('(') && link[0].startsWith(url + ')') ? url + ')' : url
   }
   return ''
 }
