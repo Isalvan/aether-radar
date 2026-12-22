@@ -54,6 +54,19 @@ final class OfferExtractorTest extends TestCase
         self::assertSame('Silla', $offer->name);
     }
 
+    public function testElPrecioRebajadoMandaSobreElNormal(): void
+    {
+        self::assertSame(8990, (new OfferExtractor())->extract('<meta property="product:price:amount" content="120.00"><meta property="product:sale_price:amount" content="89.90">')->priceMinor);
+    }
+
+    public function testOfertasDentroDeUnConjunto(): void
+    {
+        $offer = (new OfferExtractor())->extract(self::jsonLd(['@type' => 'Product', 'offers' => ['@type' => 'AggregateOffer', 'lowPrice' => 50, 'priceCurrency' => 'EUR', 'offers' => [
+            ['price' => 50, 'availability' => 'https://schema.org/OutOfStock'], ['price' => '79.90'],
+        ]]]));
+        self::assertSame(7990, $offer->priceMinor);
+    }
+
     public function testMicrodatos(): void
     {
         self::assertSame(1995, (new OfferExtractor())->extract('<div itemscope><span itemprop="price">19,95 €</span></div>')->priceMinor);
@@ -93,6 +106,9 @@ final class OfferExtractorTest extends TestCase
     {
         yield 'solo texto con un precio' => ['<p>Envío 4,99 €</p>'];
         yield 'otra moneda' => [self::jsonLd(['@type' => 'Product', 'offers' => ['price' => 20, 'priceCurrency' => 'USD']])];
+        yield 'microdatos en dólares' => ['<span itemprop="price">49.99</span><span itemprop="priceCurrency">USD</span>'];
+        yield 'oferta en dólares' => ['<meta property="product:sale_price:amount" content="49.99"><meta property="product:sale_price:currency" content="USD">'];
+        yield 'símbolo de otra moneda' => ['<span itemprop="price">£49.99</span>'];
         yield 'JSON roto' => ['<script type="application/ld+json">{"@type":"Product",</script>'];
         yield 'vacía' => [''];
     }

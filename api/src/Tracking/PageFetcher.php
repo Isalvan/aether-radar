@@ -3,6 +3,7 @@
 namespace App\Tracking;
 
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\DomCrawler\UriResolver;
 use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
@@ -10,6 +11,7 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 final class PageFetcher
 {
     private const int MAX_BYTES = 5_000_000;
+    private const int MAX_REDIRECTS = 4;
 
     public function __construct(
         #[Autowire(service: 'app.shop_client')]
@@ -17,16 +19,22 @@ final class PageFetcher
     ) {
     }
 
-    public function fetch(string $url): string
+    public function fetch(string $url, int $redirects = 0): string
     {
         $parts = parse_url($url);
-        if (!\is_array($parts) || !\in_array($parts['scheme'] ?? '', ['http', 'https'], true) || isset($parts['user']) || !\in_array($parts['port'] ?? 443, [80, 443], true)) {
+        if (!\is_array($parts) || !\in_array($parts['scheme'] ?? '', ['http', 'https'], true) || isset($parts['user']) || isset($parts['pass']) || !\in_array($parts['port'] ?? 443, [80, 443], true)) {
             throw new PriceUnavailable('Ese enlace no se puede vigilar.');
         }
 
         try {
             $response = $this->client->request('GET', $url);
             $status = $response->getStatusCode();
+            $location = $response->getHeaders(false)['location'][0] ?? null;
+            if (\in_array($status, [301, 302, 303, 307, 308], true) && null !== $location && $redirects < self::MAX_REDIRECTS) {
+                $response->cancel();
+
+                return $this->fetch(UriResolver::resolve($location, $url), $redirects + 1);
+            }
             if (\in_array($status, [401, 403, 429, 503], true)) {
                 throw new PriceUnavailable('La tienda no deja leer el precio automáticamente. Apúntalo a mano.');
             }

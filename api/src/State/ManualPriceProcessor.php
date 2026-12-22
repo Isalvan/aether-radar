@@ -12,6 +12,8 @@ use App\Tracking\ProductEvaluator;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
+use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 
 /** @implements ProcessorInterface<ManualPrice, Product> */
 final class ManualPriceProcessor implements ProcessorInterface
@@ -20,6 +22,7 @@ final class ManualPriceProcessor implements ProcessorInterface
         private readonly AccountContext $context,
         private readonly EntityManagerInterface $entityManager,
         private readonly ProductEvaluator $evaluator,
+        private readonly RateLimiterFactoryInterface $manualPriceLimiter,
         private readonly ClockInterface $clock,
     ) {
     }
@@ -29,6 +32,9 @@ final class ManualPriceProcessor implements ProcessorInterface
         $product = $this->context->product($uriVariables);
         if (!$product->isOpen()) {
             throw new ConflictHttpException('Este producto ya no se vigila.');
+        }
+        if (!$this->manualPriceLimiter->create($this->context->account()->getUserIdentifier())->consume()->isAccepted()) {
+            throw new TooManyRequestsHttpException(3600, 'Has apuntado muchos precios seguidos. Prueba dentro de un rato.');
         }
         $price = (int) $data->priceMinor;
         $product->priceSeen($price);

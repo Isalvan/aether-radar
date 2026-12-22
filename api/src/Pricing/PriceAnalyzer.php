@@ -19,10 +19,10 @@ final class PriceAnalyzer
         }
 
         $current = $points[array_key_last($points)];
-        $daily = $this->dailyPrices($points, $now->modify(\sprintf('-%d days', self::WINDOW_DAYS)), $now);
+        $from = $now->modify(\sprintf('-%d days', self::WINDOW_DAYS));
         $historyDays = max(0, (int) $points[0]->at->diff($now)->days);
-        $lowest = min($daily);
-        $median = $this->median($daily);
+        $lowest = $this->lowest($points, $from);
+        $median = $this->median($this->dailyPrices($points, $from, $now));
 
         $goal = $targetMinor;
         if (null === $goal && $historyDays >= self::MIN_HISTORY_DAYS) {
@@ -46,27 +46,42 @@ final class PriceAnalyzer
     }
 
     /**
-     * Un precio por día: vale el último visto hasta que se ve otro. Así pesan los días y no las lecturas.
+     * El precio que había a esta misma hora cada día. Así pesan los días y no las lecturas.
      *
-     * @param list<PricePoint> $points
+     * @param non-empty-list<PricePoint> $points
      *
      * @return non-empty-list<int>
      */
     private function dailyPrices(array $points, \DateTimeImmutable $from, \DateTimeImmutable $to): array
     {
-        $daily = [];
-        $last = \count($points) - 1;
-        foreach ($points as $i => $point) {
-            $start = max($point->at, $from);
-            $end = $i === $last ? $to : $points[$i + 1]->at;
-            if ($end <= $from) {
-                continue;
+        $i = \count($points) - 1;
+        $daily = [$points[$i]->priceMinor];
+        for ($at = $to->modify('-1 day'); $at >= $from; $at = $at->modify('-1 day')) {
+            while ($i >= 0 && $points[$i]->at > $at) {
+                --$i;
             }
-            $days = max(1, (int) round(($end->getTimestamp() - $start->getTimestamp()) / 86400));
-            array_push($daily, ...array_fill(0, $days, $point->priceMinor));
+            if ($i < 0) {
+                break;
+            }
+            $daily[] = $points[$i]->priceMinor;
         }
 
-        return [] === $daily ? [$points[$last]->priceMinor] : $daily;
+        return $daily;
+    }
+
+    /**
+     * El más bajo desde esa fecha, contando el que ya estaba puesto entonces.
+     *
+     * @param non-empty-list<PricePoint> $points
+     */
+    private function lowest(array $points, \DateTimeImmutable $from): int
+    {
+        $lowest = $points[array_key_last($points)]->priceMinor;
+        for ($i = \count($points) - 2; $i >= 0 && $points[$i + 1]->at > $from; --$i) {
+            $lowest = min($lowest, $points[$i]->priceMinor);
+        }
+
+        return $lowest;
     }
 
     /**
@@ -90,7 +105,7 @@ final class PriceAnalyzer
             return null;
         }
 
-        return min($this->dailyPrices(\array_slice($points, 0, $i), $changedAt->modify(\sprintf('-%d days', self::REFERENCE_DAYS)), $changedAt));
+        return $this->lowest(\array_slice($points, 0, $i), $changedAt->modify(\sprintf('-%d days', self::REFERENCE_DAYS)));
     }
 
     /** @param non-empty-list<int> $prices */

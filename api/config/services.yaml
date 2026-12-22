@@ -12,7 +12,8 @@ services:
         arguments:
             - timeout: 10
               max_duration: 20
-              max_redirects: 4
+              # Las redirecciones las sigue PageFetcher, que vuelve a mirar cada dirección.
+              max_redirects: 0
               headers:
                   User-Agent: 'Mozilla/5.0 (compatible; PriceTracker/1.0)'
                   Accept: 'text/html,application/xhtml+xml'

@@ -35,7 +35,7 @@ final class OwnerExtension implements QueryCollectionExtensionInterface, QueryIt
         if (\in_array($resourceClass, [PriceReading::class, Alert::class], true)) {
             $root = $product;
             $product = $names->generateJoinAlias('owned_product');
-            $queryBuilder->innerJoin($root.'.product', $product);
+            $queryBuilder->innerJoin($root.'.product', $product)->addSelect($product);
         } elseif (Product::class !== $resourceClass) {
             return;
         }

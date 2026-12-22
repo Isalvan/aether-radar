@@ -315,6 +315,8 @@ class Product
     {
         $this->closedAt = null;
         $this->boughtPriceMinor = null;
+        $this->lastError = null;
+        $this->failures = 0;
         $this->nextCheckAt = null === $this->url ? null : $now;
     }
 }

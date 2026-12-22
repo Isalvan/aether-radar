@@ -33,6 +33,46 @@ final class PageFetcherTest extends TestCase
         (new PageFetcher(new NoPrivateNetworkHttpClient(HttpClient::create(['timeout' => 1]))))->fetch($url);
     }
 
+    public function testSigueRedireccionesNormales(): void
+    {
+        $client = new MockHttpClient([
+            new MockResponse('', ['http_code' => 301, 'response_headers' => ['Location: /ficha']]),
+            static function (string $method, string $url): MockResponse {
+                self::assertSame('https://tienda.test/ficha', $url);
+
+                return new MockResponse('hola');
+            },
+        ]);
+        self::assertSame('hola', (new PageFetcher($client))->fetch('https://tienda.test/x'));
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function badRedirects(): iterable
+    {
+        yield 'otro puerto' => ['http://example.com:5432/'];
+        yield 'con contraseña' => ['http://:b@example.com/'];
+        yield 'archivo' => ['file:///etc/passwd'];
+    }
+
+    #[DataProvider('badRedirects')]
+    public function testUnaRedireccionNoSeSaltaLasReglas(string $target): void
+    {
+        $client = new MockHttpClient([new MockResponse('', ['http_code' => 302, 'response_headers' => ['Location: '.$target]]), new MockResponse('secreto')]);
+        $this->expectExceptionMessage('no se puede vigilar');
+        (new PageFetcher($client))->fetch('https://tienda.test/x');
+    }
+
+    public function testNoDaVueltasSinFin(): void
+    {
+        $client = new MockHttpClient(static fn (): MockResponse => new MockResponse('', ['http_code' => 302, 'response_headers' => ['Location: /x']]));
+        try {
+            (new PageFetcher($client))->fetch('https://tienda.test/x');
+            self::fail('Debía rendirse.');
+        } catch (PriceUnavailable) {
+            self::assertSame(5, $client->getRequestsCount());
+        }
+    }
+
     public function testExplicaElBloqueoDeLaTienda(): void
     {
         $this->expectExceptionMessage('no deja leer el precio');

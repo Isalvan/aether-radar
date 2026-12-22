@@ -6,10 +6,14 @@ use ApiPlatform\Metadata\Operation;
 use ApiPlatform\State\ProcessorInterface;
 use App\Entity\Product;
 use App\Security\AccountContext;
+use App\Tracking\CheckPrice;
+use App\Tracking\ProductAssessor;
 use App\Tracking\ProductEvaluator;
+use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Workflow\WorkflowInterface;
 
 /** @implements ProcessorInterface<mixed, Product> */
@@ -18,6 +22,9 @@ final class TransitionProductProcessor implements ProcessorInterface
     public function __construct(
         private readonly AccountContext $context,
         private readonly ProductEvaluator $evaluator,
+        private readonly ProductAssessor $assessor,
+        private readonly EntityManagerInterface $entityManager,
+        private readonly MessageBusInterface $bus,
         #[Target('product')]
         private readonly WorkflowInterface $workflow,
         private readonly ClockInterface $clock,
@@ -37,7 +44,14 @@ final class TransitionProductProcessor implements ProcessorInterface
         } else {
             $product->close($this->clock->now());
         }
-        $this->evaluator->evaluate($product);
+        if ('resume' === $transition && null !== $product->getUrl()) {
+            // El último precio puede tener meses: primero se vuelve a leer y luego se avisa.
+            $this->entityManager->flush();
+            $this->bus->dispatch(new CheckPrice($product->getId()->toRfc4122()));
+            $this->assessor->assess([$product]);
+        } else {
+            $this->evaluator->evaluate($product);
+        }
 
         return $product;
     }

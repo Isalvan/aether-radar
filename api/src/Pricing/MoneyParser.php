@@ -12,12 +12,12 @@ final class MoneyParser
 
             return self::plausible($minor);
         }
-        if (!\is_string($value) || !preg_match('/\d[\d.,\s\x{00A0}\x{202F}\']*/u', $value, $match)) {
+        if (!\is_string($value) || !preg_match('/(?<!\d)(-?)(\d[\d., \t\x{00A0}\x{202F}\']*)/u', $value, $match) || '-' === $match[1]) {
             return null;
         }
-        $number = rtrim((string) preg_replace('/[^\d.,]/u', '', $match[0]), '.,');
-        // El último separador es decimal salvo que lleve detrás tres cifras exactas (1.299).
-        if (preg_match('/^(.*)[.,](\d{1,2}|\d{4,})$/', $number, $parts)) {
+        $number = rtrim((string) preg_replace('/[^\d.,]/u', '', $match[2]), '.,');
+        // El último separador es decimal salvo que lleve detrás tres cifras exactas (1.299). En 0.500 no hay miles.
+        if (preg_match('/^(.*)[.,](\d{1,2}|\d{4,})$/', $number, $parts) || preg_match('/^(0)[.,](\d{3})$/', $number, $parts)) {
             $integer = preg_replace('/\D/', '', $parts[1]);
             $decimals = $parts[2];
         } else {

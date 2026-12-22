@@ -8,7 +8,7 @@ use App\Entity\Account;
 use Symfony\Contracts\Cache\CacheInterface;
 use Symfony\Contracts\Cache\ItemInterface;
 
-/** Las huchas de una cuenta, con una caché corta para no llamar a Flowt en cada pantalla. */
+/** Las huchas de una cuenta, con una caché corta para no llamar a Flowt en cada pantalla. Cambiar de token cambia la clave. */
 final class Wallets
 {
     private const int TTL = 120;
@@ -35,21 +35,11 @@ final class Wallets
             return [];
         }
 
-        return $this->cache->get($this->key($account), function (ItemInterface $item) use ($encrypted): array {
+        return $this->cache->get('wallets.'.hash('xxh128', $account->getUserIdentifier().$encrypted), function (ItemInterface $item) use ($encrypted): array {
             $item->expiresAfter(self::TTL);
             $token = $this->vault->decrypt($encrypted) ?? throw new FlowtUnavailable('Hay que volver a conectar Flowt.', true);
 
             return $this->flowt->wallets($token);
         });
-    }
-
-    public function forget(Account $account): void
-    {
-        $this->cache->delete($this->key($account));
-    }
-
-    private function key(Account $account): string
-    {
-        return 'wallets.'.$account->getUserIdentifier();
     }
 }

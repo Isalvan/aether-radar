@@ -9,7 +9,6 @@ use App\Dto\FlowtConnection;
 use App\Flowt\FlowtClient;
 use App\Flowt\FlowtUnavailable;
 use App\Flowt\TokenVault;
-use App\Flowt\Wallets;
 use App\Security\AccountContext;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
@@ -23,7 +22,6 @@ final class FlowtConnectionProcessor implements ProcessorInterface
         private readonly EntityManagerInterface $entityManager,
         private readonly FlowtClient $flowt,
         private readonly TokenVault $vault,
-        private readonly Wallets $wallets,
     ) {
     }
 
@@ -44,7 +42,6 @@ final class FlowtConnectionProcessor implements ProcessorInterface
             $account->setFlowtToken($this->vault->encrypt($data->token));
         }
         $this->entityManager->flush();
-        $this->wallets->forget($account);
 
         return null;
     }

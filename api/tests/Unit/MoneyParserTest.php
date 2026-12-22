@@ -25,6 +25,9 @@ final class MoneyParserTest extends TestCase
         yield 'vacío' => ['', null];
         yield 'sin número' => ['Consultar', null];
         yield 'lista' => [[12], null];
+        yield 'negativo' => ['-19,99 €', null];
+        yield 'menos de un euro' => ['0.500', 50];
+        yield 'dos precios en dos líneas' => ["19,95\n29,95", 1995];
         yield 'absurdo' => ['99999999999', null];
     }
 

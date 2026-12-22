@@ -142,8 +142,8 @@ final class ProductTest extends ApiCase
 
         $this->flowtEuros = 100;
         static::getContainer()->get('cache.app')->clear();
-        static::getContainer()->get(RadarSweep::class)->reviewMoney();
-        static::getContainer()->get(RadarSweep::class)->reviewMoney();
+        static::getContainer()->get(RadarSweep::class)->reviewOpen();
+        static::getContainer()->get(RadarSweep::class)->reviewOpen();
 
         $alerts = $this->api('GET', '/alerts', $token);
         self::assertCount(1, $alerts);
@@ -174,6 +174,27 @@ final class ProductTest extends ApiCase
         self::assertSame('discarded', $this->api('POST', "/products/$id/discard", $token)['status']);
         $this->api('DELETE', "/products/$id", $token);
         self::assertResponseStatusCodeSame(204);
+    }
+
+    public function testReabrirNoAvisaConUnPrecioViejo(): void
+    {
+        $token = $this->account();
+        $id = $this->api('POST', '/products', $token, ['url' => 'https://tienda.test/x', 'priceMinor' => 8900, 'targetPriceMinor' => 10000])['id'];
+        $this->api('POST', "/products/$id/buy", $token, ['priceMinor' => 8900]);
+        self::assertSame('watching', $this->api('POST', "/products/$id/resume", $token)['status']);
+        self::assertCount(1, $this->api('GET', '/alerts', $token));
+    }
+
+    public function testLosPreciosAManoTienenTope(): void
+    {
+        $token = $this->account();
+        $id = $this->api('POST', '/products', $token, ['name' => 'Silla', 'priceMinor' => 5000])['id'];
+        for ($i = 0; $i < 60; ++$i) {
+            $this->api('POST', "/products/$id/prices", $token, ['priceMinor' => 5000]);
+        }
+        self::assertResponseIsSuccessful();
+        $this->api('POST', "/products/$id/prices", $token, ['priceMinor' => 5000]);
+        self::assertResponseStatusCodeSame(429);
     }
 
     public function testEditarElObjetivoReevaluaYNoDejaTocarElEstado(): void

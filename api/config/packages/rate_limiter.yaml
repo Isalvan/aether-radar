@@ -4,3 +4,8 @@ rate_limiter:
             policy: sliding_window
             limit: 10
             interval: 1 hour
+        # Cada precio a mano es una fila más que leer en cada evaluación.
+        manual_price:
+            policy: sliding_window
+            limit: 60
+            interval: 1 hour

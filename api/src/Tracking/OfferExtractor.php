@@ -75,6 +75,18 @@ final class OfferExtractor
             if (!\is_array($offer)) {
                 continue;
             }
+            // Un AggregateOffer puede traer dentro cada oferta, con sus existencias.
+            $nested = array_filter((array) ($offer['offers'] ?? []), is_array(...));
+            if (\is_array($offer['offers'] ?? null) && !array_is_list($offer['offers'])) {
+                $nested = [$offer['offers']];
+            }
+            if ([] !== $nested) {
+                $inside = $this->cheapestOffer(array_map(static fn (array $o): array => $o + array_filter(['priceCurrency' => $offer['priceCurrency'] ?? null]), array_values($nested)));
+                if (null !== $inside) {
+                    $best = null === $best || $inside[0] < $best[0] ? $inside : $best;
+                    continue;
+                }
+            }
             $specifications = $this->specifications($offer);
             $active = array_values(array_filter($specifications, fn (array $s): bool => !$this->isListPrice($s)))[0] ?? [];
             $currency = $offer['priceCurrency'] ?? $active['priceCurrency'] ?? 'EUR';
@@ -146,25 +158,23 @@ final class OfferExtractor
 
     private function fromMarkup(Crawler $crawler): ?ShopOffer
     {
-        $price = MoneyParser::toMinor($this->attribute($crawler, 'meta[property="product:sale_price:amount"], meta[property="product:price:amount"], meta[property="og:price:amount"]'));
-        $currency = $this->attribute($crawler, 'meta[property="product:price:currency"], meta[property="og:price:currency"]');
-        if (null === $price) {
-            $node = $crawler->filter('[itemprop="price"]')->first();
-            if (0 === $node->count()) {
-                return null;
-            }
-            $price = MoneyParser::toMinor($node->attr('content') ?? $node->text());
+        $text = $this->attribute($crawler, 'meta[property="product:sale_price:amount"]', 'meta[property="product:price:amount"]', 'meta[property="og:price:amount"]');
+        $currency = $this->attribute($crawler, 'meta[property="product:sale_price:currency"]', 'meta[property="product:price:currency"]', 'meta[property="og:price:currency"]');
+        if (null === MoneyParser::toMinor($text)) {
+            $text = $this->attribute($crawler, '[itemprop="price"]');
             $currency = $this->attribute($crawler, '[itemprop="priceCurrency"]');
         }
+        $price = MoneyParser::toMinor($text);
         if (null === $price) {
             return null;
         }
-        if (!$this->isEuro($currency ?? 'EUR')) {
+        // Sin moneda declarada, al menos que el propio precio no diga que es otra.
+        if (!$this->isEuro($currency ?? (1 === preg_match('/[$£¥]|\b(USD|GBP|CHF|PLN)\b/i', (string) $text) ? 'otra' : 'EUR'))) {
             throw new PriceUnavailable(self::NOT_EUROS);
         }
-        $availability = $crawler->filter('[itemprop="availability"]')->first();
-        if ($this->isSoldOut($this->attribute($crawler, 'meta[property="product:availability"], meta[property="og:availability"]'))
-            || (0 < $availability->count() && $this->isSoldOut($availability->attr('href') ?? $availability->attr('content')))) {
+        $stock = $crawler->filter('[itemprop="availability"]')->first();
+        if ($this->isSoldOut($this->attribute($crawler, 'meta[property="product:availability"]', 'meta[property="og:availability"]'))
+            || (0 < $stock->count() && $this->isSoldOut($stock->attr('href') ?? $stock->attr('content')))) {
             throw new PriceUnavailable(self::SOLD_OUT, true);
         }
         $original = MoneyParser::toMinor($this->attribute($crawler, 'meta[property="product:original_price:amount"]'));
@@ -177,11 +187,17 @@ final class OfferExtractor
         );
     }
 
-    private function attribute(Crawler $crawler, string $selector): ?string
+    /** El contenido del primer selector que aparezca: su atributo «content» o, si no lo tiene, su texto. */
+    private function attribute(Crawler $crawler, string ...$selectors): ?string
     {
-        $node = $crawler->filter($selector)->first();
+        foreach ($selectors as $selector) {
+            $node = $crawler->filter($selector)->first();
+            if (0 !== $node->count()) {
+                return $node->attr('content') ?? $node->text();
+            }
+        }
 
-        return 0 === $node->count() ? null : $node->attr('content');
+        return null;
     }
 
     /** @param array<mixed> $node */

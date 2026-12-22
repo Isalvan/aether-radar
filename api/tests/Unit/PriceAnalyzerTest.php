@@ -64,6 +64,11 @@ final class PriceAnalyzerTest extends TestCase
         self::assertSame(20000, $report->medianMinor);
     }
 
+    public function testMuchasLecturasSeguidasCuentanComoUnDia(): void
+    {
+        self::assertSame(20000, $this->analyze([[20, 20000], ...array_fill(0, 21, [0, 30000])])->medianMinor);
+    }
+
     public function testCuentaElPrecioVigenteAlEmpezarLaVentana(): void
     {
         $report = $this->analyze([[200, 15000], [30, 25000], [0, 24000]]);
