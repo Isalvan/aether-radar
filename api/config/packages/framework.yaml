@@ -1,0 +1,8 @@
+framework:
+    secret: '%env(APP_SECRET)%'
+    # SYMFONY_TRUSTED_PROXIES dice de quién se aceptan; sin él no se acepta ninguna.
+    trusted_headers: ['x-forwarded-for', 'x-forwarded-host', 'x-forwarded-proto', 'x-forwarded-port']
+
+when@test:
+    framework:
+        test: true

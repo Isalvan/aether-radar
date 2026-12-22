@@ -1,0 +1,56 @@
+/* Carta náutica: mar pálido, tinta de sonda y el magenta con el que se marcan los faros. */
+:root {
+  color-scheme: light dark;
+  --sea: light-dark(#e4edef, #0b1a22);
+  --sheet: light-dark(#fbfcfb, #112631);
+  --shoal: light-dark(#d3e3e8, #17323f);
+  --ink: light-dark(#12303f, #e3edf0);
+  --ink-2: light-dark(#4a6572, #9db4bf);
+  --line: light-dark(#c3d3d9, #26434f);
+  --line-2: light-dark(#8fa8b3, #4b6b79);
+  --depth: light-dark(#1b6fa8, #4a9fd4);
+  --beacon: light-dark(#b5177e, #e0569f);
+  --beacon-fill: light-dark(#b5177e, #c13585);
+  --beacon-wash: light-dark(#f7e3ef, #3a1d33);
+  --buff: light-dark(#f3e2b3, #4b3d17);
+  --buff-ink: light-dark(#5d4608, #f5dc97);
+  font-family: 'Archivo Variable', system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.45;
+  color: var(--ink);
+  background: var(--sea);
+  -webkit-text-size-adjust: 100%;
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; min-height: 100dvh; }
+h1, h2, h3, p, ul, dl, dd, figure { margin: 0; padding: 0; }
+ul { list-style: none; }
+h1, h2, h3 { font-stretch: 112%; font-weight: 680; line-height: 1.15; letter-spacing: -0.01em; text-wrap: balance; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: inherit; text-underline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--beacon); outline-offset: 2px; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 42px; padding: 0 16px; border-radius: 8px; border: 1px solid var(--line-2);
+  background: transparent; font-weight: 600; text-decoration: none; white-space: nowrap;
+}
+.btn:hover { background: var(--shoal); }
+.btn.primary { background: var(--ink); border-color: var(--ink); color: var(--sheet); }
+.btn.primary:hover { opacity: 0.88; }
+.btn.buy { background: var(--beacon-fill); border-color: var(--beacon-fill); color: #fff; }
+.btn.buy:hover { filter: brightness(1.08); }
+.btn.quiet { border-color: transparent; color: var(--ink-2); padding: 0 10px; }
+.btn:disabled { opacity: 0.5; cursor: default; }
+
+.field { display: grid; gap: 6px; }
+.field > span:first-child { font-weight: 600; font-size: 0.92rem; }
+.field input, .field select {
+  width: 100%; min-height: 44px; padding: 0 12px; border-radius: 8px;
+  border: 1px solid var(--line-2); background: var(--sheet);
+}
+.hint { color: var(--ink-2); font-size: 0.875rem; }
+.error { background: var(--buff); color: var(--buff-ink); padding: 10px 12px; border-radius: 8px; font-size: 0.92rem; }
+.num { font-variant-numeric: tabular-nums; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

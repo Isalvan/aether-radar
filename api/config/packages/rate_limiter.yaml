@@ -1,0 +1,6 @@
+rate_limiter:
+    limiters:
+        demo:
+            policy: sliding_window
+            limit: 10
+            interval: 1 hour

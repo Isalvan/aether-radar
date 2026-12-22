@@ -1,0 +1,18 @@
+workflow:
+    workflows:
+        product:
+            marking_store:
+                type: method
+                property: status
+            supports: App\Entity\Product
+            initial_marking: watching
+            places: [watching, ready, bought, discarded]
+            transitions:
+                - { name: unlock, from: watching, to: ready }
+                - { name: relock, from: ready, to: watching }
+                - { name: buy, from: watching, to: bought }
+                - { name: buy, from: ready, to: bought }
+                - { name: discard, from: watching, to: discarded }
+                - { name: discard, from: ready, to: discarded }
+                - { name: resume, from: bought, to: watching }
+                - { name: resume, from: discarded, to: watching }

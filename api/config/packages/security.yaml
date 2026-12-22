@@ -1,0 +1,16 @@
+security:
+    firewalls:
+        dev:
+            pattern: ^/(_profiler(/|$)|(_wdt|assets|build)/)
+            security: false
+        main:
+            pattern: ^/
+            stateless: true
+            access_token:
+                token_handler: App\Security\AccountTokens
+
+    access_control:
+        - { path: '^/healthz$', roles: PUBLIC_ACCESS }
+        - { path: '^/api/?$', roles: PUBLIC_ACCESS }
+        - { path: '^/api/(docs|contexts|demo)(\.|/|$)', roles: PUBLIC_ACCESS }
+        - { path: '^/', roles: ROLE_USER }

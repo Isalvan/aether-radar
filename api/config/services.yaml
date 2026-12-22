@@ -1,0 +1,23 @@
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+
+    App\:
+        resource: '../src/'
+
+    app.shop_client.base:
+        class: Symfony\Contracts\HttpClient\HttpClientInterface
+        factory: ['Symfony\Component\HttpClient\HttpClient', 'create']
+        arguments:
+            - timeout: 10
+              max_duration: 20
+              max_redirects: 4
+              headers:
+                  User-Agent: 'Mozilla/5.0 (compatible; PriceTracker/1.0)'
+                  Accept: 'text/html,application/xhtml+xml'
+                  Accept-Language: 'es-ES,es;q=0.9'
+
+    app.shop_client:
+        class: Symfony\Component\HttpClient\NoPrivateNetworkHttpClient
+        arguments: ['@app.shop_client.base']

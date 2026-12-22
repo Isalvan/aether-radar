@@ -1,0 +1,21 @@
+api_platform:
+    title: Aether Radar
+    description: Vigila precios y te dice cuándo comprar, según el historial y las huchas de Flowt.
+    version: 1.0.0
+    formats:
+        json: ['application/json']
+        jsonld: ['application/ld+json']
+    patch_formats:
+        json: ['application/merge-patch+json']
+    mapping:
+        paths: ['%kernel.project_dir%/src/Entity', '%kernel.project_dir%/src/Dto']
+    openapi:
+        swagger_ui_extra_configuration:
+            persistAuthorization: true
+    swagger:
+        http_auth:
+            Radar: { scheme: bearer }
+    defaults:
+        stateless: true
+        cache_headers:
+            vary: ['Content-Type', 'Authorization', 'Origin']

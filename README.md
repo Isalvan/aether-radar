@@ -1,0 +1,81 @@
+# Aether Radar
+
+Vigila lo que quieres comprar y te dice cuándo hacerlo: si el precio es bueno de verdad y si te llega el dinero.
+
+![La pantalla principal: un radar con los productos y la lista de lo que falta para comprar cada uno](docs/radar.png)
+
+Cada punto del radar es algo que quieres. El ángulo dice qué falta (precio, dinero o los dos) y la distancia al centro, cuánto. Lo que llega al centro se puede comprar.
+
+## Qué hace
+
+- **Lee el precio una vez al día** de los datos que la tienda publica para buscadores (JSON-LD, microdatos y metaetiquetas). Si no está claro, no se lo inventa: te pide que lo apuntes a mano.
+- **Decide con su propio historial.** Un precio es bueno si está cerca del mínimo de 90 días y, además, al menos un 5 % por debajo de lo habitual. También puedes fijar tú el precio.
+- **Detecta rebajas dudosas.** Compara el «antes» de la tienda con el precio más bajo de los 30 días anteriores a la rebaja, que es el criterio de la directiva europea.
+- **Mira tus huchas de [Flowt](https://github.com/Isalvan/flowt)**, solo para leer. Puedes reservar una parte que no quieres tocar.
+- **Avisa una vez** cuando algo se puede comprar.
+
+## Lo que no hace
+
+- Muchas tiendas grandes bloquean las lecturas automáticas. El radar no intenta saltarse ese bloqueo; en esas, el precio va a mano.
+- Solo trabaja con euros.
+- No apunta la compra en Flowt: el gasto ya entra allí por el correo del banco.
+
+## Cómo está hecho
+
+| Parte | Tecnología |
+|---|---|
+| API | PHP 8.5, Symfony 8.2, API Platform 5.1, PostgreSQL |
+| Trabajo en segundo plano | Messenger (cola en PostgreSQL) y Scheduler |
+| Web | Svelte 5, TypeScript, Vite; el radar y la gráfica son SVG propio |
+
+- `api/src/Pricing`: el análisis del historial. Son clases puras, sin base de datos.
+- `api/src/Tracking`: leer tiendas, valorar un producto y las tareas periódicas.
+- `api/src/Flowt`: el cliente de Flowt. Usa su servidor MCP porque es la entrada de `aether-backend` que acepta tokens personales.
+- `api/src/State`: los *providers* y *processors* de API Platform.
+- `api/config/packages/workflow.yaml`: los estados de un producto.
+
+Tres decisiones de seguridad:
+
+- El servidor visita enlaces que escribe el usuario, así que el cliente HTTP rechaza las redes privadas, otros puertos y las páginas de más de 5 MB. Las cuentas demo no pueden usar enlaces.
+- El token de Flowt se guarda cifrado con sodium y nunca sale por la API. Los tokens del radar se guardan como hash.
+- Cada consulta se filtra por propietario en un único sitio (`api/src/Doctrine/OwnerExtension.php`). Lo ajeno da 404.
+
+## Ponerlo en marcha
+
+```sh
+cp .env.example .env   # rellena APP_SECRET y POSTGRES_PASSWORD
+docker compose build
+docker compose up -d db
+docker compose run --rm app php bin/console doctrine:migrations:migrate -n
+docker compose up -d
+docker compose exec app php bin/console radar:account "Tu nombre"
+```
+
+El último comando enseña tu token de acceso una sola vez. Si lo pierdes, repítelo con el mismo nombre y te da otro. La web queda en http://localhost:8080 y la documentación de la API en http://localhost:8080/api/docs.
+
+Para conectar Flowt, crea un token personal de solo lectura en Aether y pégalo en Ajustes.
+
+## Desarrollo
+
+Hace falta PHP 8.4 o posterior con `pdo_pgsql` y `sodium`, Composer, Node 24 y un PostgreSQL. Pon tu `DATABASE_URL` en `api/.env.local`.
+
+```sh
+cd api && composer install && php bin/console doctrine:migrations:migrate -n
+php -S localhost:8000 -t public
+php bin/console messenger:consume async scheduler_default
+
+cd web && npm ci && npm run dev
+```
+
+Pruebas:
+
+```sh
+cd api && php bin/phpunit && vendor/bin/phpstan analyse && vendor/bin/php-cs-fixer check
+cd web && npm test && npm run check
+```
+
+Los tests de la API necesitan su base de datos: `php bin/console doctrine:database:create --env=test` y después las migraciones con `--env=test`.
+
+## Licencia
+
+MIT

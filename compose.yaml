@@ -1,0 +1,47 @@
+# Aether Radar completo: web y API en un contenedor, worker en otro y PostgreSQL.
+# Copia .env.example a .env antes de levantarlo.
+name: aether-radar
+
+x-app: &app
+  image: ${RADAR_IMAGE:-aether-radar:local}
+  restart: unless-stopped
+  environment:
+    APP_SECRET: ${APP_SECRET:?falta APP_SECRET}
+    DATABASE_URL: postgresql://radar:${POSTGRES_PASSWORD:?falta POSTGRES_PASSWORD}@db:5432/radar?serverVersion=17&charset=utf8
+    FLOWT_MCP_URL: ${FLOWT_MCP_URL:-https://api.aetherhub.es/mcp/flowt}
+    SYMFONY_TRUSTED_PROXIES: private_ranges
+    DEFAULT_URI: ${DEFAULT_URI:-http://localhost:8080}
+  depends_on:
+    db: { condition: service_healthy }
+
+services:
+  app:
+    <<: *app
+    build: .
+    ports: ['127.0.0.1:${RADAR_PORT:-8080}:8080']
+    mem_limit: 384m
+
+  worker:
+    <<: *app
+    command: php bin/console messenger:consume async scheduler_default --time-limit=3600 --memory-limit=128M
+    healthcheck: { disable: true }
+    stop_grace_period: 30s
+    mem_limit: 256m
+
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: radar
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: radar
+    volumes: ['db:/var/lib/postgresql/data']
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U radar']
+      interval: 60s
+      start_period: 30s
+      start_interval: 2s
+    mem_limit: 256m
+
+volumes:
+  db:

@@ -1,0 +1,77 @@
+<?php
+
+namespace App\Tests\Unit;
+
+use App\Tracking\OfferExtractor;
+use App\Tracking\PriceUnavailable;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+
+final class OfferExtractorTest extends TestCase
+{
+    private static function jsonLd(mixed $data): string
+    {
+        return '<html><head><script type="application/ld+json">'.json_encode($data).'</script></head></html>';
+    }
+
+    public function testJsonLdDentroDeUnGrafoConPrecioTachado(): void
+    {
+        $offer = (new OfferExtractor())->extract(self::jsonLd(['@graph' => [
+            ['@type' => 'BreadcrumbList'],
+            ['@type' => ['Product'], 'name' => 'Auriculares &amp; funda', 'image' => [['url' => 'https://img.test/a.jpg']], 'offers' => [
+                '@type' => 'Offer', 'price' => '279.00', 'priceCurrency' => 'EUR',
+                'priceSpecification' => [['@type' => 'UnitPriceSpecification', 'priceType' => 'https://schema.org/StrikethroughPrice', 'price' => 349]],
+            ]],
+        ]]));
+        self::assertSame(27900, $offer->priceMinor);
+        self::assertSame(34900, $offer->claimedOriginalMinor);
+        self::assertSame('Auriculares & funda', $offer->name);
+        self::assertSame('https://img.test/a.jpg', $offer->imageUrl);
+    }
+
+    public function testEntreVariasOfertasCogeLaMasBarata(): void
+    {
+        $offer = (new OfferExtractor())->extract(self::jsonLd([['@type' => 'Product', 'name' => 'X', 'offers' => [
+            ['price' => 30, 'priceCurrency' => 'EUR'], ['price' => 25.5, 'priceCurrency' => 'EUR'],
+        ]]]));
+        self::assertSame(2550, $offer->priceMinor);
+    }
+
+    public function testElPrecioTachadoNuncaEsElPrecio(): void
+    {
+        $offer = (new OfferExtractor())->extract(self::jsonLd(['@type' => 'Product', 'offers' => ['priceSpecification' => [
+            ['priceType' => 'https://schema.org/ListPrice', 'price' => 100, 'priceCurrency' => 'EUR'],
+            ['price' => 80, 'priceCurrency' => 'EUR'],
+        ]]]));
+        self::assertSame(8000, $offer->priceMinor);
+        self::assertSame(10000, $offer->claimedOriginalMinor);
+    }
+
+    public function testMetaetiquetas(): void
+    {
+        $offer = (new OfferExtractor())->extract('<meta property="og:title" content="Silla"><meta property="product:price:amount" content="89,90"><meta property="product:price:currency" content="EUR">');
+        self::assertSame(8990, $offer->priceMinor);
+        self::assertSame('Silla', $offer->name);
+    }
+
+    public function testMicrodatos(): void
+    {
+        self::assertSame(1995, (new OfferExtractor())->extract('<div itemscope><span itemprop="price">19,95 €</span></div>')->priceMinor);
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function unreadable(): iterable
+    {
+        yield 'solo texto con un precio' => ['<p>Envío 4,99 €</p>'];
+        yield 'otra moneda' => [self::jsonLd(['@type' => 'Product', 'offers' => ['price' => 20, 'priceCurrency' => 'USD']])];
+        yield 'JSON roto' => ['<script type="application/ld+json">{"@type":"Product",</script>'];
+        yield 'vacía' => [''];
+    }
+
+    #[DataProvider('unreadable')]
+    public function testSiNoEstaClaroNoSeInventaElPrecio(string $html): void
+    {
+        $this->expectException(PriceUnavailable::class);
+        (new OfferExtractor())->extract($html);
+    }
+}
