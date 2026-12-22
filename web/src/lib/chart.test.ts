@@ -5,7 +5,7 @@ import { chart, chartHeight, goalPosition, move, nearest, priceScale } from './c
 import type { Reading } from './types.ts'
 
 const prices: Reading[] = JSON.parse(readFileSync(new URL('../../docs/ejemplos/prices.json', import.meta.url), 'utf8'))
-const refs = { goalPriceMinor: null, lowestMinor: null, medianMinor: null }
+const refs = { goalPriceMinor: null }
 const today = Date.parse('2026-12-22T09:02:11Z')
 
 test('las marcas son euros enteros redondos, equidistantes y abarcan los extremos', () => {
@@ -72,14 +72,6 @@ test('sin datos, precio constante y fechas repetidas', () => {
   assert.equal(same.target, same.points[0]!.y)
   assert.equal(same.points[0]!.y, same.points[1]!.y)
   assert.ok(same.points[1]!.x > same.points[0]!.x)
-})
-
-test('incluye el mínimo y el precio habitual aunque queden fuera de las lecturas', () => {
-  const result = chart(prices, 250, { ...refs, lowestMinor: 20000, medianMinor: 45000 }, null)
-  assert.ok(result.low <= 20000 && result.high >= 45000)
-  assert.ok(result.median! < result.points[1]!.y)
-  assert.ok(result.lowest! > result.points[0]!.y)
-  assert.equal(result.target, null)
 })
 
 test('el rótulo cabe en un eje estrecho y evita la línea del objetivo y el precio', () => {

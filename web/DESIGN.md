@@ -8,6 +8,6 @@ La pregunta «¿Lo compro o espero?» se lee en dos tiempos, como un diálogo en
 
 **Composición.** Una hoja de hasta 1160 px con márgenes fluidos. Portada a dos mitades con tres viñetas al pie. Dentro, una columna de billetes y luego una lista pautada. En la ficha se abre el billete para leer la decisión y el motivo junto al precio. Si conviene esperar, la tinta azul se aclara y la acción principal es apuntar un precio. La foto puede ocupar el lugar de la mascota. En móvil el talón pasa debajo y la navegación baja al pulgar.
 
-**Historial.** La gráfica ocupa todo el ancho, con la hucha y la última lectura al pie. Los escalones azules representan lecturas reales. El trazo discontinuo lleva el último precio hasta hoy en productos abiertos. El objetivo se rotula junto a su guía en óxido. Usamos marcas redondas y un rango de al menos el 10 % del precio central o 4 €.
+**Historial.** Una línea de precio y otra de objetivo, con su rótulo. Nada más: ni rayados, ni puntos, ni leyenda. El último precio llega hasta hoy en un trazo más claro. La guía vertical solo aparece al tocar. El mínimo y lo habitual se cuentan en una frase. Con una sola lectura no hay gráfica. Usamos marcas redondas y un rango de al menos el 10 % del precio central o 4 €.
 
 **Firma.** Los oculares, el puente naranja y las dos lentes identifican los prismáticos incluso a 24 px. Un ajuste de las lentes de la mascota, la flecha del talón y la guía de lectura dan vida al papel. Sin movimiento automático si se pide reducirlo.

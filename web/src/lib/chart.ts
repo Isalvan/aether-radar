@@ -3,11 +3,11 @@ import type { Assessment, Reading } from './types.ts'
 export const chartHeight = 264
 const edge = 12
 
-type References = Pick<Assessment, 'goalPriceMinor' | 'lowestMinor' | 'medianMinor'>
+type References = Pick<Assessment, 'goalPriceMinor'>
 type Point = { x: number, y: number }
 
 // Marcas en euros enteros, con pasos de 1, 2 o 5 por una potencia de diez.
-// Incluimos las referencias y dejamos como mínimo un 10 % de recorrido o 4 €.
+// Incluimos el objetivo y dejamos como mínimo un 10 % de recorrido o 4 €.
 export function priceScale(min: number, max: number) {
   const centre = (max + min) / 2
   const span = Math.max(max - min, centre / 10, 400)
@@ -38,8 +38,6 @@ export function chart(readings: Reading[], width: number, refs: References, endA
   }
   for (const entry of readings) include(entry.priceMinor)
   include(refs.goalPriceMinor)
-  include(refs.lowestMinor)
-  include(refs.medianMinor)
   const { low, high, ticks, y } = priceScale(min === Infinity ? 0 : min, max === -Infinity ? 0 : max)
   const time = readings.map(r => Date.parse(r.observedAt))
   const start = time[0] ?? 0
@@ -54,13 +52,9 @@ export function chart(readings: Reading[], width: number, refs: References, endA
   const last = points.at(-1)
   const extension = last && end > lastTime ? { x: width - edge, y: last.y } : null
   const path = points.map(({ x, y }, i) => i ? `H${x}V${y}` : `M${x},${y}`).join('')
-  const fill = points.length > 1 ? path + `V${chartHeight}H${edge}Z` : ''
-  const level = (value: number | null) => value === null ? null : y(value)
   return {
-    points, last, extension, end, path, fill, low, high, ticks,
-    target: level(refs.goalPriceMinor),
-    lowest: level(refs.lowestMinor),
-    median: level(refs.medianMinor),
+    points, last, extension, end, path, low, high, ticks,
+    target: refs.goalPriceMinor === null ? null : y(refs.goalPriceMinor),
   }
 }
 
