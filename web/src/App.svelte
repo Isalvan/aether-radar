@@ -1,256 +1,188 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
-  import { api, ApiError, token } from './lib/api.ts';
-  import { ago, money, signalLabel } from './lib/format.ts';
-  import type { Alert, Product, Session, Signal, Wallet } from './lib/types.ts';
-  import Detail from './ui/Detail.svelte';
-  import Dialog from './ui/Dialog.svelte';
-  import ProductForm from './ui/ProductForm.svelte';
-  import Radar from './ui/Radar.svelte';
-  import Settings from './ui/Settings.svelte';
-  import Welcome from './ui/Welcome.svelte';
+  import { onMount, tick } from 'svelte'
+  import { api, ApiError, message, offline } from './lib/api.ts'
+  import { closed } from './lib/products.ts'
+  import { detailLink, route } from './lib/routes.ts'
+  import { Radar } from './lib/radar.svelte.ts'
+  import Entry from './components/Entry.svelte'
+  import Header from './components/Header.svelte'
+  import Products from './components/Products.svelte'
+  import ProductForm from './components/ProductForm.svelte'
+  import Detail from './components/Detail.svelte'
+  import Alerts from './components/Alerts.svelte'
+  import Settings from './components/Settings.svelte'
+  import type { Product } from './lib/types.ts'
 
-  let session = $state<Session | null>(null);
-  let products = $state<Product[]>([]);
-  let wallets = $state<Wallet[]>([]);
-  let alerts = $state<Alert[]>([]);
-  let loading = $state(token.get() !== null);
-  let error = $state('');
-  let walletError = $state('');
-  let notice = $state('');
-  let dialog = $state<'add' | 'settings' | 'alerts' | null>(null);
-  let route = $state(location.hash);
+  const storageKey = 'aether-radar.token'
+  let radar = $state<Radar | null>(null)
+  let current = $state(route(location.hash))
+  let product = $derived(radar?.products.find(item => item.id === current.id))
+  let page = $derived(product && closed(product) ? 'cerrados' : current.page)
+  let adding = $state(false)
+  let online = $state(navigator.onLine)
+  let pending = $state(false)
+  let restoring = $state(true)
+  let entryError = $state('')
+  let savedKey = $state('')
+  let storageError = $state(false)
+  let main = $state<HTMLElement>()
+  const titles = { radar: 'Mi radar', cerrados: 'Cerrados', avisos: 'Avisos', ajustes: 'Ajustes' }
 
-  const selectedId = $derived(/^#\/p\/([\w-]+)$/.exec(route)?.[1] ?? null);
-  const selected = $derived(products.find((p) => p.id === selectedId) ?? null);
-  const order: Signal[] = ['buy', 'money_unknown', 'wait_money', 'wait_price', 'wait_both', 'learning'];
-  const tracked = $derived(
-    products
-      .filter((p) => p.status === 'watching' || p.status === 'ready')
-      .sort((a, b) => order.indexOf(a.assessment.signal) - order.indexOf(b.assessment.signal) || a.assessment.distance - b.assessment.distance),
-  );
-  const closed = $derived(products.filter((p) => p.closedAt !== null).sort((a, b) => b.closedAt!.localeCompare(a.closedAt!)));
-  const notSpent = $derived(closed.reduce((sum, p) => sum + (p.status === 'discarded' ? (p.currentPriceMinor ?? 0) : 0), 0));
-  const ready = $derived(tracked.filter((p) => p.assessment.signal === 'buy').length);
-  const unread = $derived(alerts.filter((a) => a.readAt === null).length);
-  const headline = $derived(
-    tracked.length === 0 ? 'El radar está vacío' : ready === 0 ? 'Hoy no toca comprar nada' : ready === 1 ? 'Hay una cosa que puedes comprar' : `Hay ${ready} cosas que puedes comprar`,
-  );
-
-  function leave(message = '') {
-    token.clear();
-    session = null;
-    products = [];
-    wallets = [];
-    alerts = [];
-    dialog = null;
-    notice = message;
-    location.hash = '';
+  function logout(expired = false) {
+    radar?.destroy()
+    radar = null
+    savedKey = ''
+    adding = false
+    restoring = false
+    try { localStorage.removeItem(storageKey) } catch { storageError = true }
+    entryError = expired ? 'La sesión ha caducado. Vuelve a entrar o prueba otra demo.' : ''
+    history.replaceState(null, '', location.pathname + location.search)
+    current = route('')
+    window.scrollTo(0, 0)
   }
 
-  async function load() {
-    if (!token.get()) return;
+  async function login(key?: string) {
+    if (pending) return
+    entryError = ''
+    pending = true
     try {
-      [session, products, alerts] = await Promise.all([api.me(), api.products(), api.alerts()]);
-      error = '';
-    } catch (e) {
-      if (e instanceof ApiError && e.status === 401) leave('Tu sesión ha caducado. Vuelve a entrar.');
-      else error = (e as Error).message;
-    } finally {
-      loading = false;
+      if (key !== undefined && (!key || !/^[\x21-\x7e]+$/.test(key))) {
+        throw new Error('Revisa el token personal. No puede contener espacios.')
+      }
+      const session = key ? await api(key).me() : await api().demo()
+      const token = key || session.token
+      if (!token) throw new Error('No se ha podido abrir la sesión.')
+      try {
+        localStorage.setItem(storageKey, token)
+        storageError = false
+      } catch { storageError = true }
+      radar = new Radar({ ...session, token: null }, token, () => logout(true))
+      savedKey = ''
+      restoring = false
+      radar.refresh()
+      void tick().then(() => main?.focus())
+    } catch (error) {
+      if (restoring && error instanceof ApiError && error.status === 401) logout(true)
+      else entryError = message(error)
+    } finally { pending = false }
+  }
+
+  function retry() {
+    if (savedKey) void login(savedKey)
+    else radar?.refresh()
+  }
+
+  async function navigate() {
+    const previous = current
+    current = route(location.hash)
+    adding = false
+    if (current.page === 'avisos') void radar?.loadAlerts(true)
+    await tick()
+    if (previous.id && !current.id) {
+      const row = main?.querySelector<HTMLAnchorElement>('a[href="' + detailLink(previous.id) + '"]')
+      if (row) {
+        row.focus({ preventScroll: true })
+        row.scrollIntoView({ block: 'nearest' })
+        return
+      }
     }
-    if (!session) return;
-    try {
-      wallets = await api.wallets();
-      walletError = '';
-    } catch (e) {
-      wallets = [];
-      walletError = (e as Error).message;
-    }
+    window.scrollTo(0, 0)
+    main?.focus({ preventScroll: true })
   }
 
-  function enter() {
-    loading = true;
-    notice = '';
-    void load();
+  function created(product: Product) {
+    adding = false
+    location.hash = detailLink(product.id)
   }
 
-  function put(product: Product) {
-    const known = products.some((p) => p.id === product.id);
-    products = known ? products.map((p) => (p.id === product.id ? product : p)) : [...products, product];
-    if (product.url) followUp();
-  }
-
-  function removed(id: string) {
-    location.hash = '/';
-    route = '#/';
-    products = products.filter((p) => p.id !== id);
-  }
-
-  let timers: ReturnType<typeof setTimeout>[] = [];
-  /** La lectura de la tienda va en segundo plano: se vuelve a mirar un par de veces. */
-  function followUp() {
-    timers.forEach(clearTimeout);
-    timers = [2500, 7000, 20000].map((ms) => setTimeout(load, ms));
-  }
-
-  async function openAlerts() {
-    dialog = 'alerts';
-    if (unread) await api.readAlerts().catch(() => undefined);
-  }
-  function closeAlerts() {
-    dialog = null;
-    alerts = alerts.map((a) => ({ ...a, readAt: a.readAt ?? new Date().toISOString() }));
+  function removed() {
+    history.replaceState(null, '', '#' + page)
+    void navigate()
   }
 
   onMount(() => {
-    const onhash = () => {
-      route = location.hash;
-      scrollTo(0, 0);
-    };
-    const onvisible = () => document.visibilityState === 'visible' && void load();
-    addEventListener('hashchange', onhash);
-    document.addEventListener('visibilitychange', onvisible);
-    void load();
+    try { savedKey = localStorage.getItem(storageKey) || '' } catch { storageError = true }
+    if (savedKey) void login(savedKey)
+    else restoring = false
+    let hiddenAt = 0
+    function resume() {
+      if (document.visibilityState !== 'visible') {
+        hiddenAt ||= Date.now()
+        return
+      }
+      if (radar?.me.expiresAt && Date.parse(radar.me.expiresAt) <= Date.now()) logout(true)
+      else if (radar && online) {
+        if (hiddenAt && Date.now() - hiddenAt >= 60000) radar.refresh()
+        else if (!radar.alertLoading) void radar.loadAlerts(true)
+      }
+      hiddenAt = 0
+    }
+    const timer = window.setInterval(resume, 60000)
+    document.addEventListener('visibilitychange', resume)
     return () => {
-      removeEventListener('hashchange', onhash);
-      document.removeEventListener('visibilitychange', onvisible);
-      timers.forEach(clearTimeout);
-    };
-  });
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', resume)
+      radar?.destroy()
+    }
+  })
 </script>
 
-{#if loading}
-  <p class="center" role="status">Encendiendo el radar…</p>
-{:else if !session && token.get() && error}
-  <div class="center"><p>{error}</p><button class="btn" onclick={enter}>Reintentar</button></div>
-{:else if !session}
-  <Welcome {notice} onenter={enter} />
+<svelte:head>
+  <title>{radar ? (product?.name || titles[page]) + ' · Aether Radar' : 'Aether Radar · ¿Lo compro o espero?'}</title>
+</svelte:head>
+<svelte:window onhashchange={navigate} onoffline={() => online = false} ononline={() => { online = true; retry() }} />
+
+{#if !online}<p class="notice banner" role="status">{offline}</p>{/if}
+{#if restoring}
+  <main class="wrap empty">
+    {#if entryError && !pending}
+      <p role="alert">{entryError}</p>
+      <button class="button primary" onclick={retry}>Reintentar</button>
+      <button class="link" onclick={() => logout()}>Cerrar sesión</button>
+    {:else}
+      <p role="status">Abriendo tu radar…</p>
+    {/if}
+  </main>
+{:else if !radar}
+  <Entry {login} {pending} error={entryError} clearError={() => entryError = ''} />
 {:else}
-  <div class={['page', { detail: selected !== null }]}>
-    <header class="top">
-      <a href="#/" class="brand">Aether Radar{#if session.demo}<span>demo</span>{/if}</a>
-      <nav>
-        <button class="btn quiet" onclick={openAlerts}>Avisos{#if unread}<b class="count num">{unread}</b><span class="sr">sin leer</span>{/if}</button>
-        <button class="btn quiet" onclick={() => (dialog = 'settings')}>Ajustes</button>
-        <button class="btn primary" onclick={() => (dialog = 'add')}>Vigilar algo</button>
-      </nav>
-    </header>
-
-    <div class="plot"><Radar products={tracked} selected={selectedId} /></div>
-
-    <main>
-      {#if error}<p class="error" role="alert">{error}</p>{/if}
-      {#if selected}
-        <!-- Lista de un elemento: al borrarlo, el detalle se desmonta sin leer un producto nulo. -->
-        {#each [selected] as product (product.id)}
-          <Detail {product} {wallets} demo={session.demo} onchange={put} onremoved={removed} />
-        {/each}
-      {:else}
-        <h1>{headline}</h1>
-        {#if walletError}
-          <p class="error">{walletError}</p>
-        {:else if !session.flowtConnected}
-          <p class="hint">Solo miro precios. <button class="link" onclick={() => (dialog = 'settings')}>Conecta Flowt</button> para saber también si te llega el dinero.</p>
-        {/if}
-
-        {#if tracked.length === 0}
-          <div class="empty">
-            <p>Añade algo que quieras comprar y te avisaré cuando sea buen momento.</p>
-            <button class="btn primary" onclick={() => (dialog = 'add')}>Vigilar algo</button>
-          </div>
-        {/if}
-        <ul>
-          {#each tracked as p (p.id)}
-            <li>
-              <a href="#/p/{p.id}" class={{ buy: p.assessment.signal === 'buy' }}>
-                <span class="name">{p.name}</span>
-                <span class="amount num">{p.currentPriceMinor === null ? '' : money(p.currentPriceMinor)}</span>
-                <span class="reason"><b>{signalLabel[p.assessment.signal]}.</b> {p.lastError ?? p.assessment.reason}</span>
-                {#if p.assessment.doubtfulDiscount}<span class="flag">Rebaja dudosa</span>{/if}
-              </a>
-            </li>
-          {/each}
-        </ul>
-
-        {#if closed.length}
-          <section>
-            <h2>Cerrados</h2>
-            {#if notSpent}<p class="hint">Llevas {money(notSpent)} sin gastar en cosas que al final no querías.</p>{/if}
-            <ul>
-              {#each closed as p (p.id)}
-                <li>
-                  <a href="#/p/{p.id}" class="closed">
-                    <span class="name">{p.name}</span>
-                    <span class="amount num">{p.boughtPriceMinor !== null ? money(p.boughtPriceMinor) : p.currentPriceMinor !== null ? money(p.currentPriceMinor) : ''}</span>
-                    <span class="reason">{p.status === 'bought' ? 'Comprado' : 'Descartado'} {ago(p.closedAt!)}</span>
-                  </a>
-                </li>
-              {/each}
-            </ul>
-          </section>
-        {/if}
+  <Header section={page} unread={radar.unread} demo={radar.me.demo} add={() => adding = true} />
+  <main class="wrap page" tabindex="-1" bind:this={main}>
+    {#if storageError}<p class="notice" role="alert">Este navegador no permite guardar el token. La sesión se perderá al recargar.</p>{/if}
+    {#if radar.walletError && current.page !== 'ajustes'}
+      <div class="notice row" role="status">{radar.walletError} <button class="link" onclick={() => radar?.loadWallets()}>Reintentar</button></div>
+    {/if}
+    {#if current.page === 'ajustes'}
+      <Settings {radar} logout={() => logout()} />
+    {:else if current.page === 'avisos'}
+      <Alerts {radar} />
+    {:else}
+      {#if radar.listError}
+        <div class="notice row" role="alert">{radar.listError}<button class="link" disabled={radar.loading} onclick={() => radar?.loadProducts()}>Reintentar</button></div>
       {/if}
-    </main>
-  </div>
-
-  {#if dialog === 'add'}
-    <Dialog title="Vigilar algo" onclose={() => (dialog = null)}>
-      <ProductForm {wallets} demo={session.demo} onsaved={(p) => { put(p); dialog = null; location.hash = `/p/${p.id}`; }} />
-    </Dialog>
-  {:else if dialog === 'settings'}
-    <Dialog title="Ajustes" onclose={() => (dialog = null)}>
-      <Settings {session} onchange={load} onlogout={() => leave()} />
-    </Dialog>
-  {:else if dialog === 'alerts'}
-    <Dialog title="Avisos" onclose={closeAlerts}>
-      {#if alerts.length === 0}<p>Aquí te diré cuándo comprar algo.</p>{/if}
-      <ul>
-        {#each alerts as alert (alert.id)}
-          <li class="alert"><a href="#/p/{alert.product.id}" onclick={closeAlerts}><b>{alert.product.name}</b></a><p>{alert.message}</p><p class="hint">{ago(alert.createdAt)}</p></li>
-        {/each}
-      </ul>
-    </Dialog>
+      {#if radar.loading && !radar.products.length}
+        <p class="loading" role="status">Consultando productos…</p>
+      {:else if current.id}
+        {#if product}
+          {#key current.id}<Detail {radar} {product} {removed} />{/key}
+        {:else if !radar.listError}
+          <div class="empty"><h1>Producto no encontrado</h1><a class="link" href="#radar">Volver a mi radar</a></div>
+        {/if}
+      {:else if radar.products.length || !radar.listError}
+        <Products {radar} archive={page === 'cerrados'} add={() => adding = true} />
+      {/if}
+    {/if}
+  </main>
+  {#if adding}
+    <ProductForm {radar} close={() => adding = false} saved={created} />
   {/if}
 {/if}
 
 <style>
-  .center { min-height: 100dvh; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 20px; }
-  .page { max-width: 1240px; margin: auto; padding: 0 24px 56px; display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); column-gap: 48px; align-items: start; }
-  .top { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px 0 20px; }
-  .brand { font-weight: 680; font-stretch: 112%; text-decoration: none; font-size: 1.08rem; white-space: nowrap; }
-  .brand span { margin-left: 8px; font-weight: 500; font-stretch: 100%; color: var(--ink-2); }
-  nav { display: flex; align-items: center; gap: 4px; }
-  .count { background: var(--beacon-fill); color: #fff; border-radius: 99px; min-width: 20px; padding: 0 6px; font-size: 0.8rem; line-height: 20px; }
-  .plot { position: sticky; top: 16px; max-height: calc(100dvh - 32px); aspect-ratio: 1; max-width: 100%; margin: 0 auto; width: 100%; }
-  main { display: grid; gap: 16px; padding-top: 8px; min-width: 0; }
-  main > :global(*) { min-width: 0; }
-  h1 { font-size: clamp(1.7rem, 3vw, 2.3rem); }
-  h2 { font-size: 1.1rem; margin-top: 20px; }
-  li a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; padding: 14px 0; border-top: 1px solid var(--line-2); text-decoration: none; }
-  li a:hover .name { text-decoration: underline; }
-  li a.buy { background: var(--beacon-wash); border: 0; border-radius: 12px; padding: 14px 16px; margin: 0 0 8px; }
-  li a.buy b { color: var(--beacon); }
-  .name { font-weight: 640; overflow-wrap: anywhere; }
-  .amount { font-weight: 640; }
-  .reason { grid-column: 1 / -1; color: var(--ink-2); font-size: 0.94rem; }
-  .reason b { color: var(--ink); font-weight: 600; }
-  .flag { justify-self: start; background: var(--buff); color: var(--buff-ink); border-radius: 5px; padding: 1px 8px; font-size: 0.84rem; font-weight: 600; margin-top: 4px; }
-  .closed { color: var(--ink-2); }
-  .empty { display: grid; gap: 14px; justify-items: start; }
-  .link { background: none; border: 0; padding: 0; text-decoration: underline; color: var(--ink); font-weight: 600; }
-  .alert { padding: 12px 0; border-top: 1px solid var(--line); }
-  .alert a { display: inline; padding: 0; border: 0; }
-  @media (max-width: 860px) {
-    .page { grid-template-columns: minmax(0, 1fr); padding: 0 16px 48px; }
-    .plot { position: static; max-width: 460px; }
-    .detail .plot { display: none; }
-    .top { padding: 10px 0; }
-    nav { gap: 0; }
-  }
-  @media (max-width: 420px) {
-    .top { flex-wrap: wrap; }
-    nav { width: 100%; justify-content: space-between; }
-    nav .quiet:first-child { padding-left: 0; }
+  .banner { border-radius: 0; text-align: center; }
+  .page > .notice { margin-bottom: 27px; }
+  @media (max-width: 900px) {
+    :global(html) { scroll-padding-bottom: calc(82px + env(safe-area-inset-bottom)); }
+    .page { padding-bottom: calc(110px + env(safe-area-inset-bottom)); }
   }
 </style>

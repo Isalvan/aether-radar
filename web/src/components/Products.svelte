@@ -1,0 +1,207 @@
+<script lang="ts">
+  import Archive from '@lucide/svelte/icons/archive'
+  import ArrowRight from '@lucide/svelte/icons/arrow-right'
+  import BadgeCheck from '@lucide/svelte/icons/badge-check'
+  import ChevronRight from '@lucide/svelte/icons/chevron-right'
+  import Plus from '@lucide/svelte/icons/plus'
+  import RefreshCw from '@lucide/svelte/icons/refresh-cw'
+  import ShoppingBag from '@lucide/svelte/icons/shopping-bag'
+  import XCircle from '@lucide/svelte/icons/circle-x'
+  import { euroText, money } from '../lib/money.ts'
+  import { date, groupProducts } from '../lib/products.ts'
+  import { detailLink } from '../lib/routes.ts'
+  import type { Radar } from '../lib/radar.svelte.ts'
+  import Lookout from './Lookout.svelte'
+  import Warnings from './Warnings.svelte'
+  import Signal from './Signal.svelte'
+
+  let { radar, archive, add }: { radar: Radar, archive: boolean, add: () => void } = $props()
+  let groups = $derived(groupProducts(radar.products))
+  let rows = $derived(archive ? groups.archive : groups.waiting)
+</script>
+
+{#if archive}
+  <h1>Cerrados</h1>
+  {#if rows.length}
+    <p class="savings">Te has ahorrado <strong class="display">{money(groups.saved)}</strong> al descartar.</p>
+    <p class="hint">Sumamos el último precio conocido de cada producto descartado.</p>
+  {:else}
+    <div class="empty">
+      <Archive /><h2>Aún no has cerrado nada</h2>
+      <p>Aquí verás lo que has comprado o descartado.</p><a class="link" href="#radar">Volver a mi radar <ArrowRight /></a>
+    </div>
+  {/if}
+{:else if !groups.ready.length && !rows.length}
+  <div class="empty">
+    <div class="first"><Lookout /></div>
+    <h1>Estrena tu <em>radar</em></h1>
+    <p>{radar.me.demo ? 'Apunta el nombre y el precio de algo que quieras comprar.' : 'Pega el enlace de algo que quieras comprar o apunta el precio a mano.'}</p>
+    <button class="button primary" onclick={add}><Plus />Añadir producto</button>
+  </div>
+{:else}
+  <div class="row heading">
+    {#if groups.ready.length}
+      <h1>Para comprar <em>hoy</em></h1>
+    {:else}
+      <h1>Hoy toca <em>esperar</em></h1>
+    {/if}
+    <button class="link refresh" aria-label="Actualizar" title="Actualizar" disabled={radar.loading}
+      onclick={() => radar.refresh()}>
+      <RefreshCw class={radar.loading ? 'spin' : ''} /><span>{radar.loading ? 'Actualizando…' : 'Actualizar'}</span>
+    </button>
+  </div>
+  {#if groups.ready.length}
+    <ul class="tickets">
+      {#each groups.ready as item, i (item.id)}
+        <li>
+          <a class="ticket" href={detailLink(item.id)}>
+            {#if i === 0}<div class="peeking"><Lookout peek /></div>{:else}<span class="seal"><BadgeCheck /></span>{/if}
+            <div class="purchase">
+              <h2>{euroText(item.name)}</h2>
+              <p>{euroText(item.assessment.reason)}</p>
+              <Warnings product={item} {radar} />
+            </div>
+            <div class="stub">
+              <span class="amount"><span class="display price" style:--chars={money(item.currentPriceMinor).length}>{money(item.currentPriceMinor)}</span></span>
+              <span class="go"><ArrowRight /></span>
+            </div>
+          </a>
+        </li>
+      {/each}
+    </ul>
+  {:else}
+    <p class="muted note">Todavía no hay ningún producto listo para comprar.</p>
+  {/if}
+  {#if rows.length}
+    <h2 class="block">En espera <span>{rows.length}</span></h2>
+  {/if}
+{/if}
+
+{#if rows.length}
+  <ul class={["lines", { archive }]}>
+    {#each rows as item (item.id)}
+      <li>
+        <a class="line" href={detailLink(item.id)}>
+          <div class="summary">
+            <h3>{euroText(item.name)}</h3>
+            {#if archive}
+              {#if item.closedAt}<p>{date(item.closedAt)}</p>{/if}
+            {:else}
+              <p>{euroText(item.assessment.reason)}</p>
+              <Warnings product={item} {radar} />
+            {/if}
+          </div>
+          <div class="signal">
+            {#if archive}
+              {#if item.status === 'bought'}<ShoppingBag />Comprado{:else}<XCircle />Descartado{/if}
+            {:else}
+              <Signal signal={item.assessment.signal} />
+            {/if}
+          </div>
+          <div class="price display">
+            {#if item.status === 'bought'}{@render linePrice(item.boughtPriceMinor)}
+            {:else if item.currentPriceMinor !== null}{@render linePrice(item.currentPriceMinor)}
+            {:else}<span>Sin precio</span>{/if}
+          </div>
+          <ChevronRight />
+        </a>
+      </li>
+    {/each}
+  </ul>
+{/if}
+
+{#snippet linePrice(value: number | null)}
+  <span class="number" style:--chars={money(value).length}>{money(value)}</span>
+{/snippet}
+
+<style>
+  ul { list-style: none; padding: 0; }
+  .first { width: min(230px, 70%); }
+  .heading { flex-wrap: nowrap; gap: 8px; }
+  .refresh { flex: 0 0 auto; color: var(--muted); font-size: .95rem; min-width: 44px; }
+  .note { margin-top: 16px; font-size: 1.1rem; }
+  .tickets { display: grid; gap: 12px; margin-top: clamp(24px, 2.7vw, 36px); }
+  .ticket {
+    --warn-ink: #ffddaa;
+    background: #2445ce; color: #fffaf0;
+    display: grid;
+    grid-template-columns: 17% minmax(0, 1fr) clamp(215px, 25vw, 320px);
+    align-items: center;
+    border-radius: 17px;
+    isolation: isolate;
+    position: relative;
+  }
+  .peeking { align-self: end; width: 110%; justify-self: center; overflow: hidden; border-radius: 0 0 0 24px; padding-top: 16px; margin-left: 18px; }
+  .seal { display: grid; place-items: center; }
+  .seal :global(svg) { width: 54px; height: 54px; }
+  .purchase { padding: clamp(26px, 3vw, 40px) clamp(18px, 3vw, 42px); }
+  .purchase h2 { font-size: clamp(1.7rem, 2.8vw, 2.3rem); }
+  .purchase p { margin-top: 10px; font-size: 1.075rem; }
+  .stub {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    align-self: stretch; position: relative;
+    border-left: 2px dashed #ffffff78;
+    padding: 20px clamp(18px, 2.5vw, 36px);
+    font-size: clamp(2.2rem, 3.8vw, 3.45rem);
+  }
+  .stub::before, .stub::after {
+    content: ''; position: absolute; width: 24px; height: 24px;
+    background: var(--paper); border-radius: 50%; left: -13px;
+  }
+  .stub::before { top: -12px; }
+  .stub::after { bottom: -12px; }
+  .amount { container-type: inline-size; flex: 1; display: flex; align-items: center; }
+  .amount .price, .line .number { font-size: min(1em, calc(166cqi / var(--chars))); white-space: nowrap; }
+  .go { flex: none; width: 44px; height: 44px; font-size: 1.3rem; background: #fffaf0; color: #2445ce; border-radius: 50%; display: grid; place-items: center; transition: transform .18s; }
+  .ticket:is(:hover, :focus-visible) { background: #183abf; }
+  .ticket:is(:hover, :focus-visible) .go { transform: translateX(4px); }
+  .block span { font-size: .65em; color: var(--muted); margin-left: 5px; font-weight: 530; }
+  .savings { margin: 24px 0 4px; font-size: clamp(1.18rem, 2vw, 1.45rem); }
+  .savings strong { color: var(--blue); font-size: 1.36em; }
+  .lines { border-top: 1.5px solid var(--ink); margin-top: 18px; }
+  .lines.archive { margin-top: 38px; }
+  .line {
+    display: grid; grid-template-columns: 1fr 205px minmax(126px, 15%) 24px;
+    gap: clamp(12px, 2vw, 30px); align-items: center;
+    border-bottom: 1px solid var(--line); padding-block: 22px;
+  }
+  .line:is(:hover, :focus-visible) h3 { color: var(--blue); text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: .15em; }
+  .summary h3, .purchase h2 { display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; padding-bottom: .07em; }
+  .summary p { margin-top: 4px; color: var(--muted); }
+  .signal { display: flex; align-items: center; gap: 8px; font-size: .965rem; }
+  .line .price { container-type: inline-size; font-size: clamp(1.46rem, 2.3vw, 1.9rem); text-align: right; line-height: 1.1; }
+  .line .price span:not(.number) { color: var(--muted); font-size: .7em; }
+  .line > :global(svg) { color: var(--muted); }
+  @media (max-width: 900px) {
+    .line { grid-template-columns: 1fr 165px 115px 20px; }
+    .ticket { grid-template-columns: 16% 1fr 200px; }
+    .purchase { padding-inline: 20px; }
+    .stub { padding-inline: 18px; }
+    .go { width: 36px; height: 36px; }
+  }
+  @media (max-width: 710px) {
+    .heading h1 { font-size: clamp(1.65rem, 7.8vw, 2.9rem); }
+    .refresh span { display: none; }
+    .refresh { margin-right: -6px; }
+    .ticket { grid-template-columns: minmax(0, 1fr); }
+    .peeking { grid-area: 2 / 1; justify-self: end; margin: 0 64px 0 0; width: min(20vw, 114px); padding: 0; z-index: 1; }
+    .seal { display: none; }
+    .purchase { padding: 22px; }
+    .purchase p { font-size: 1rem; }
+    .stub { grid-area: 2 / 1; min-height: 82px; padding: 16px 20px; border-left: 0; border-top: 2px dashed #ffffff78; font-size: clamp(1.65rem, 8.7vw, 2.5rem); }
+    li:first-child .amount { margin-right: calc(min(20vw, 114px) + 4px); }
+    .stub::before, .stub::after { left: auto; top: -13px; }
+    .stub::before { left: -12px; }
+    .stub::after { right: -12px; }
+    .line {
+      grid-template-columns: 1fr min(35vw, 150px) 16px;
+      grid-template-areas: 'signal price arrow' 'summary summary summary';
+      gap: 10px 8px; align-items: center; padding-block: 20px;
+    }
+    .line .price { grid-area: price; max-width: 35vw; font-size: 1.37rem; }
+    .summary { grid-area: summary; }
+    .signal { grid-area: signal; font-size: .91rem; }
+    .line > :global(svg) { grid-area: arrow; width: 16px; }
+    .summary p { font-size: .965rem; }
+  }
+</style>

@@ -1,0 +1,13 @@
+{
+  "status": 422,
+  "violations": [
+    {
+      "propertyPath": "priceMinor",
+      "message": "Sin enlace, hace falta el precio actual.",
+      "code": null
+    }
+  ],
+  "detail": "priceMinor: Sin enlace, hace falta el precio actual.",
+  "type": "/validation_errors/f780798f028a08f6cffd0c51b117071a",
+  "title": "An error occurred"
+}

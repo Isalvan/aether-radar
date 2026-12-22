@@ -1,0 +1,111 @@
+<script lang="ts">
+  import { euroText, money } from '../lib/money.ts'
+  import { closed, date, safeUrl } from '../lib/products.ts'
+  import type { Product, Signal } from '../lib/types.ts'
+  import Lookout from './Lookout.svelte'
+
+  let { product }: { product: Product } = $props()
+  const verdicts: Record<Signal, [string, string]> = {
+    buy: ['Compra', 'ahora'],
+    wait_price: ['Aún', 'no'],
+    wait_money: ['Mejor', 'espera'],
+    wait_both: ['Mejor', 'espera'],
+    learning: ['Aún es', 'pronto'],
+    money_unknown: ['Saldo sin', 'confirmar'],
+  }
+  let signal = $derived(product.assessment.signal)
+  let done = $derived(closed(product))
+  let amount = $derived(product.currentPriceMinor === null ? 'Sin leer' : money(product.currentPriceMinor))
+  let failedImage = $state('')
+  let image = $derived(safeUrl(product.imageUrl, true))
+</script>
+
+<section class={['ticket', { ready: !done && signal === 'buy', done }]} aria-live="polite">
+  <div class="decision">
+    {#if done}
+      <h2>{product.status === 'bought' ? 'Comprado' : 'Descartado'}</h2>
+      <p>
+        {#if product.status === 'bought' && product.boughtPriceMinor !== null}
+          Pagaste {money(product.boughtPriceMinor)}{product.closedAt ? ' · ' : ''}
+        {/if}
+        {#if product.closedAt}{date(product.closedAt)}{/if}
+      </p>
+    {:else}
+      <h2>{verdicts[signal][0]} <em>{verdicts[signal][1]}<svg viewBox="0 0 200 16" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M1 12Q74-5 195 4Q204 6 195 10Q112 5 5 16Q0 16 1 12Z" fill="var(--orange)"/>
+      </svg></em></h2>
+      <p>{euroText(product.assessment.reason)}</p>
+    {/if}
+  </div>
+  {#if image && failedImage !== image}
+    <div class="photo">
+      <img src={image} alt="" referrerpolicy="no-referrer" onerror={() => failedImage = image || ''} />
+    </div>
+  {:else}
+    <div class="mascot"><Lookout peek /></div>
+  {/if}
+  <div class="stub">
+    <span>{done ? 'Último precio' : 'Precio actual'}</span>
+    <strong class="display price" style:--chars={amount.length}>{amount}</strong>
+  </div>
+</section>
+
+<style>
+  .ticket {
+    --seam: var(--edge);
+    background: var(--tint);
+    color: var(--ink);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 19% 34%;
+    align-items: center;
+    border-radius: 18px;
+    isolation: isolate;
+  }
+  .ready { background: #2445ce; color: #fffaf0; --seam: #a3b6ff; }
+  .done { background: var(--surface); }
+  .decision { padding: clamp(24px, 3.2vw, 46px) 6px clamp(24px, 3.2vw, 46px) clamp(22px, 3vw, 40px); }
+  h2 { font-size: clamp(2.1rem, 4.2vw, 3.75rem); line-height: 1.12; }
+  em { position: relative; font-size: 1.05em; }
+  .ready em { color: inherit; }
+  em svg { position: absolute; width: 100%; height: .2em; bottom: -.035em; left: 0; z-index: -1; }
+  p { margin-top: 20px; font-size: clamp(1.05rem, 1.54vw, 1.28rem); max-width: 39ch; }
+  p:empty { display: none; }
+  .mascot { align-self: end; margin-right: 10px; }
+  .photo { padding: 18px 22px 18px 6px; justify-self: center; width: min(100%, 172px); }
+  img { display: block; width: 100%; aspect-ratio: 1; background: white; object-fit: contain; border: 6px solid white; box-shadow: 1px 3px 0 #171f3338; transform: rotate(4deg); }
+  .stub {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    position: relative;
+    align-self: stretch;
+    border-left: 2px dashed var(--seam);
+    padding: 22px clamp(16px, 2vw, 30px);
+    container-type: inline-size;
+  }
+  .stub::before, .stub::after {
+    content: ''; position: absolute; background: var(--paper); width: 26px; height: 26px;
+    border-radius: 50%; left: -14px;
+  }
+  .stub::before { top: -13px; }
+  .stub::after { bottom: -13px; }
+  .stub span { font-weight: 580; }
+  .price { font-size: min(5.2rem, 24cqi, calc(166cqi / var(--chars))); white-space: nowrap; }
+  @media (max-width: 740px) {
+    .ticket { grid-template-columns: 1fr; }
+    .decision { padding: 23px 21px; }
+    h2 { font-size: clamp(1.95rem, 8.6vw, 2.8rem); }
+    p { margin-top: 15px; }
+    .photo, .mascot { grid-area: 2 / 1; justify-self: end; z-index: 1; margin-right: 12px; }
+    .mascot { width: min(31%, 145px); }
+    .photo { width: min(30%, 110px); padding: 12px 6px; }
+    img { border-width: 4px; }
+    .stub { grid-area: 2 / 1; padding: 17px 36% 17px 21px; align-items: start; border-left: 0; border-top: 2px dashed var(--seam); }
+    .stub::before, .stub::after { top: -14px; }
+    .stub::before { left: -13px; }
+    .stub::after { right: -13px; left: auto; }
+    .price { font-size: min(3.2rem, 25cqi, calc(166cqi / var(--chars))); }
+  }
+</style>

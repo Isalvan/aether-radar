@@ -1,0 +1,101 @@
+import { amount } from './money.ts'
+import type { NewProduct, Product, ProductPatch, Signal } from './types.ts'
+
+export const labels: Record<Signal, string> = {
+  buy: 'Compra ahora',
+  wait_price: 'Precio alto',
+  wait_money: 'Falta dinero',
+  wait_both: 'Precio y dinero',
+  learning: 'Sin historial suficiente',
+  money_unknown: 'Saldo sin confirmar',
+}
+
+export function closed(product: Product) {
+  return product.status === 'bought' || product.status === 'discarded'
+}
+
+export function groupProducts(products: Product[]) {
+  const open = products.filter(p => !closed(p))
+  const ready = open.filter(p => p.assessment.signal === 'buy')
+  const waiting = open.filter(p => p.assessment.signal !== 'buy')
+    .sort((a, b) => a.assessment.distance - b.assessment.distance)
+  const archive = products.filter(closed)
+    .sort((a, b) => Date.parse(b.closedAt!) - Date.parse(a.closedAt!))
+  const saved = archive.reduce((total, p) => total + (p.status === 'discarded' ? p.currentPriceMinor ?? 0 : 0), 0)
+  return { ready, waiting, archive, saved }
+}
+
+export function hasResult(before: Product, after: Product) {
+  return before.lastCheckedAt !== after.lastCheckedAt || before.lastError !== after.lastError ||
+    before.currentPriceMinor !== after.currentPriceMinor || before.imageUrl !== after.imageUrl
+}
+
+export function safeUrl(input: string | null, httpsOnly = false) {
+  if (!input || !/^https?:\/\//i.test(input.trim())) return null
+  try {
+    const url = new URL(input)
+    if (url.username || url.password || (httpsOnly && url.protocol !== 'https:')) return null
+    return url.href
+  } catch {
+    return null
+  }
+}
+
+export interface ProductFields {
+  name: string
+  target: string
+  wallet: string
+  reserve: string
+}
+
+function productName(value: string) {
+  if (!value.trim()) throw new Error('Dale un nombre al producto.')
+  return value.trim()
+}
+
+function values(fields: ProductFields) {
+  return {
+    targetPriceMinor: fields.target.trim() ? amount(fields.target, 'El precio objetivo') : null,
+    walletId: fields.wallet || null,
+    reserveMinor: fields.wallet && fields.reserve.trim() ? amount(fields.reserve, 'La reserva', true) : 0,
+  }
+}
+
+export function newProduct(fields: ProductFields, source: { link: string } | { price: string }): NewProduct {
+  let product: NewProduct
+  if ('link' in source) {
+    const url = safeUrl(source.link)
+    if (!url) throw new Error('Pega un enlace de tienda que empiece por https:// o http://.')
+    product = { url }
+  } else {
+    product = { name: productName(fields.name), priceMinor: amount(source.price, 'El precio actual') }
+  }
+  const { targetPriceMinor, walletId, reserveMinor } = values(fields)
+  if (targetPriceMinor !== null) product.targetPriceMinor = targetPriceMinor
+  if (walletId) product.walletId = walletId
+  if (reserveMinor) product.reserveMinor = reserveMinor
+  return product
+}
+
+export function changes(product: Product, fields: ProductFields): ProductPatch {
+  const name = productName(fields.name)
+  const { targetPriceMinor, walletId, reserveMinor } = values(fields)
+  const patch: ProductPatch = {}
+  if (name !== product.name) patch.name = name
+  if (targetPriceMinor !== product.targetPriceMinor) patch.targetPriceMinor = targetPriceMinor
+  if (walletId !== product.walletId) patch.walletId = walletId
+  if (reserveMinor !== product.reserveMinor) patch.reserveMinor = reserveMinor
+  return patch
+}
+
+const calendar = new Intl.DateTimeFormat('es-ES', {day: 'numeric', month: 'short', year: 'numeric'})
+const timestamp = new Intl.DateTimeFormat('es-ES', {
+  day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
+})
+const short = new Intl.DateTimeFormat('es-ES', {day: 'numeric', month: 'short'})
+
+export function date(iso: string, style: 'day' | 'time' | 'short' = 'day') {
+  return (style === 'day' ? calendar : style === 'time' ? timestamp : short).format(new Date(iso))
+}
+
+export const sourceLabel = { demo: 'Demo', manual: 'A mano', shop: 'Tienda' }

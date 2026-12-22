@@ -1,66 +1,82 @@
-import type { Alert, Product, Reading, Session, Wallet } from './types.ts';
-
-const KEY = 'aether-radar.token';
+import type { Alert, NewProduct, Product, ProductPatch, Reading, Session, Wallet } from './types.ts'
+import { euroText } from './money.ts'
 
 export class ApiError extends Error {
-  readonly status: number;
-  constructor(message: string, status: number) {
-    super(message);
-    this.status = status;
+  status: number
+  constructor(status: number, message: string) {
+    super(message)
+    this.status = status
   }
 }
 
-export const token = {
-  get: () => localStorage.getItem(KEY),
-  set: (value: string) => localStorage.setItem(KEY, value),
-  clear: () => localStorage.removeItem(KEY),
-};
-
-async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
-  const headers: Record<string, string> = { Accept: 'application/json' };
-  const bearer = token.get();
-  if (bearer) headers.Authorization = `Bearer ${bearer}`;
-  if (body !== undefined) headers['Content-Type'] = method === 'PATCH' ? 'application/merge-patch+json' : 'application/json';
-
-  let response: Response;
-  try {
-    response = await fetch(`/api${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
-  } catch {
-    throw new ApiError('No hay conexión con el radar.', 0);
-  }
-  if (!response.ok) {
-    const problem = (await response.json().catch(() => null)) as { detail?: string; violations?: { message: string }[] } | null;
-    const message = problem?.violations?.map((v) => v.message).join(' ') || problem?.detail;
-    throw new ApiError(response.status >= 500 || !message ? 'Algo ha fallado en el servidor. Prueba otra vez.' : message, response.status);
-  }
-  return (response.status === 204 ? undefined : await response.json()) as T;
+export function message(error: unknown) {
+  return error instanceof Error ? euroText(error.message) : 'Algo ha fallado. Vuelve a intentarlo.'
 }
 
-export interface TrackInput {
-  url?: string;
-  name?: string;
-  priceMinor?: number;
-  targetPriceMinor?: number | null;
-  walletId?: string | null;
-  reserveMinor?: number;
+export const offline = 'Sin conexión. Comprueba tu red y vuelve a intentarlo.'
+
+function errorText(status: number, data?: { violations?: {message: string}[], detail?: string }) {
+  if (status === 401) return 'El token no es válido o ha caducado.'
+  if (status >= 500) return 'El radar no responde. Vuelve a intentarlo en unos minutos.'
+  const specific = data?.violations?.map(v => v.message).join(' ') || data?.detail
+  if (specific) return specific
+  switch (status) {
+    case 403: return 'Esta acción no está disponible en la demo.'
+    case 404: return 'No se ha encontrado el producto.'
+    case 409: return 'El producto ya no admite esta acción. Vuelve a cargarlo.'
+    case 424: return 'Flowt no responde. Puedes seguir vigilando precios.'
+    case 429: return 'Demasiadas peticiones. Espera unos minutos antes de volver a intentarlo.'
+    default: return 'No se ha podido completar la petición. Vuelve a intentarlo.'
+  }
 }
 
-export const api = {
-  me: () => call<Session>('GET', '/me'),
-  demo: () => call<Session>('POST', '/demo'),
-  products: () => call<Product[]>('GET', '/products'),
-  prices: (id: string) => call<Reading[]>('GET', `/products/${id}/prices`),
-  track: (input: TrackInput) => call<Product>('POST', '/products', input),
-  update: (id: string, input: Partial<Pick<Product, 'name' | 'targetPriceMinor' | 'walletId' | 'reserveMinor'>>) => call<Product>('PATCH', `/products/${id}`, input),
-  remove: (id: string) => call<void>('DELETE', `/products/${id}`),
-  check: (id: string) => call<Product>('POST', `/products/${id}/check`),
-  addPrice: (id: string, priceMinor: number) => call<Product>('POST', `/products/${id}/prices`, { priceMinor }),
-  buy: (id: string, priceMinor: number) => call<Product>('POST', `/products/${id}/buy`, { priceMinor }),
-  discard: (id: string) => call<Product>('POST', `/products/${id}/discard`),
-  resume: (id: string) => call<Product>('POST', `/products/${id}/resume`),
-  wallets: () => call<Wallet[]>('GET', '/wallets'),
-  alerts: () => call<Alert[]>('GET', '/alerts'),
-  readAlerts: () => call<void>('POST', '/alerts/read'),
-  connectFlowt: (value: string) => call<void>('PUT', '/flowt-connection', { token: value }),
-  disconnectFlowt: () => call<void>('DELETE', '/flowt-connection'),
-};
+export function api(token = '', signal?: AbortSignal, expired?: () => void) {
+  async function request<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
+    const headers: Record<string, string> = { Accept: 'application/json' }
+    if (token) headers.Authorization = 'Bearer ' + token
+    if (body !== undefined) {
+      headers['Content-Type'] = method === 'PATCH' ? 'application/merge-patch+json' : 'application/json'
+    }
+    const timeout = AbortSignal.timeout(20000)
+    let response: Response
+    try {
+      response = await fetch('/api' + path, {
+        method, headers, body: JSON.stringify(body), redirect: 'error', cache: 'no-store',
+        signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+      })
+    } catch {
+      throw new ApiError(0, timeout.aborted ? 'El radar tarda en responder. Vuelve a intentarlo.' : offline)
+    }
+    if (response.status === 401 && !signal?.aborted) expired?.()
+    if (!response.ok) {
+      const problem = response.status === 401 || response.status >= 500
+        ? undefined : await response.json().catch(() => undefined)
+      throw new ApiError(response.status, errorText(response.status, problem))
+    }
+    if (response.status === 204) return undefined as T
+    try {
+      return await response.json() as T
+    } catch {
+      throw new ApiError(0, 'No se ha podido leer la respuesta del radar.')
+    }
+  }
+
+  return {
+    demo: () => request<Session>('/demo', 'POST'),
+    me: () => request<Session>('/me'),
+    list: () => request<Product[]>('/products'),
+    product: (id: string) => request<Product>('/products/' + encodeURIComponent(id)),
+    add: (data: NewProduct) => request<Product>('/products', 'POST', data),
+    edit: (id: string, patch: ProductPatch) => request<Product>('/products/' + encodeURIComponent(id), 'PATCH', patch),
+    remove: (id: string) => request<void>('/products/' + encodeURIComponent(id), 'DELETE'),
+    history: (id: string) => request<Reading[]>('/products/' + encodeURIComponent(id) + '/prices'),
+    action: (id: string, action: 'prices' | 'buy' | 'check' | 'discard' | 'resume', priceMinor?: number) =>
+      request<Product>('/products/' + encodeURIComponent(id) + '/' + action, 'POST',
+        priceMinor === undefined ? undefined : { priceMinor }),
+    wallets: () => request<Wallet[]>('/wallets'),
+    alerts: () => request<Alert[]>('/alerts'),
+    markRead: () => request<void>('/alerts/read', 'POST'),
+    connect: (key: string) => request<void>('/flowt-connection', 'PUT', { token: key }),
+    disconnect: () => request<void>('/flowt-connection', 'DELETE'),
+  }
+}

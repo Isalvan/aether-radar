@@ -1,0 +1,17 @@
+[
+  {
+    "id": "demo-caprichos",
+    "name": "Caprichos",
+    "balanceMinor": 32000
+  },
+  {
+    "id": "demo-tecnologia",
+    "name": "Tecnología",
+    "balanceMinor": 54000
+  },
+  {
+    "id": "demo-casa",
+    "name": "Casa",
+    "balanceMinor": 15000
+  }
+]

@@ -1,0 +1,24 @@
+[
+  {
+    "id": "01a29cfc-a027-7634-b193-f4b2a6d9b2dc",
+    "readAt": null,
+    "product": {
+      "id": "01a29cfc-a01b-745d-a813-8e4f361689c3",
+      "name": "Zapatillas de trail"
+    },
+    "message": "Está a 89 € y en Caprichos tienes 320 €.",
+    "priceMinor": 8900,
+    "createdAt": "2026-12-22T09:02:11+00:00"
+  },
+  {
+    "id": "01a29cfc-9fdd-794e-b7e1-66b02aa535d2",
+    "readAt": null,
+    "product": {
+      "id": "01a29cfc-9f1f-78fd-a96a-3158e6eee9c2",
+      "name": "Auriculares con cancelación de ruido"
+    },
+    "message": "Está a 279 € y en Caprichos tienes 320 €.",
+    "priceMinor": 27900,
+    "createdAt": "2026-12-22T09:02:11+00:00"
+  }
+]

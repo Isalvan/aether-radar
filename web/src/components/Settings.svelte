@@ -1,0 +1,111 @@
+<script lang="ts">
+  import LogOut from '@lucide/svelte/icons/log-out'
+  import PiggyBank from '@lucide/svelte/icons/piggy-bank'
+  import type { Radar } from '../lib/radar.svelte.ts'
+  import { message } from '../lib/api.ts'
+  import { date } from '../lib/products.ts'
+  import { euroText, money } from '../lib/money.ts'
+  import Dialog from './Dialog.svelte'
+
+  let { radar, logout }: { radar: Radar, logout: () => void } = $props()
+  let token = $state('')
+  let issue = $state('')
+  let pending = $state(false)
+  let confirm = $state(false)
+  let status = $state('')
+
+  async function change(event: SubmitEvent) {
+    event.preventDefault()
+    if (pending) return
+    issue = ''
+    status = ''
+    if (!confirm && !token.trim()) {
+      issue = 'Escribe tu token de solo lectura de Flowt.'
+      return
+    }
+    pending = true
+    try {
+      await radar.setConnection(confirm ? null : token.trim())
+      status = confirm ? 'Flowt desconectado.' : 'Flowt conectado.'
+      confirm = false
+      token = ''
+    } catch (e) { issue = message(e) }
+    finally { pending = false }
+  }
+  function cancel() {
+    confirm = false
+    issue = ''
+  }
+</script>
+
+<div class="narrow">
+  <h1>Ajustes</h1>
+  <section class="block">
+    <h2><PiggyBank />Flowt</h2>
+    <p>El radar solo consulta el saldo de tus huchas. No puede mover dinero.</p>
+    {#if status}<p class="feedback" role="status">{status}</p>{/if}
+    {#if radar.me.demo}
+      <p class="notice">Las huchas de la demo son ficticias. Entra con tu token personal para conectar tu cuenta de Flowt.</p>
+    {/if}
+    {#if radar.me.flowtConnected}
+      {#if radar.walletError}
+        <div class="notice row" role="alert">{radar.walletError}<button class="link" onclick={() => radar.loadWallets()}>Reintentar</button></div>
+      {:else if radar.walletLoading}
+        <p role="status">Cargando huchas…</p>
+      {:else if radar.wallets.length}
+        <dl>
+          {#each radar.wallets as wallet (wallet.id)}
+            <div>
+              <dt>{euroText(wallet.name)}</dt>
+              <dd class="price">{money(wallet.balanceMinor)}</dd>
+            </div>
+          {/each}
+        </dl>
+      {:else}
+        <p class="hint">Flowt está conectado. Aún no hay huchas.</p>
+      {/if}
+      {#if !radar.me.demo}
+        <button class="button" onclick={() => confirm = true}>Desconectar Flowt</button>
+      {/if}
+    {:else if !radar.me.demo}
+      <form onsubmit={change}>
+        <label>Token de solo lectura de Flowt
+          <input type="password" bind:value={token} autocomplete="off" disabled={pending} />
+        </label>
+        {#if issue}<p class="error" role="alert">{issue}</p>{/if}
+        <button class="button primary" disabled={pending}>{pending ? 'Conectando…' : 'Conectar Flowt'}</button>
+      </form>
+    {/if}
+  </section>
+  <section>
+    <h2>Sesión</h2>
+    <p>{euroText(radar.me.name)}</p>
+    {#if radar.me.expiresAt}<p class="hint">Caduca el {date(radar.me.expiresAt, 'time')}.</p>{/if}
+    <button class="link danger" onclick={logout}><LogOut />Cerrar sesión</button>
+  </section>
+</div>
+
+{#if confirm}
+  <Dialog title="¿Desconectar Flowt?" close={cancel} busy={pending}>
+    <form onsubmit={change}>
+      <p>El radar seguirá vigilando los precios, pero no podrá consultar el saldo de tus huchas.</p>
+      {#if issue}<p class="error" role="alert">{issue}</p>{/if}
+      <div class="actions">
+        <button class="button primary" disabled={pending}>{pending ? 'Desconectando…' : 'Desconectar Flowt'}</button>
+        <button type="button" class="link" onclick={cancel} disabled={pending}>Cancelar</button>
+      </div>
+    </form>
+  </Dialog>
+{/if}
+
+<style>
+  .narrow { margin-inline: auto; }
+  section { border-top: 1.5px solid var(--ink); padding-block: 30px 38px; display: grid; gap: 16px; }
+  h2 { display: flex; align-items: center; gap: 12px; font-size: 1.9rem; }
+  h2 :global(svg), .feedback { color: var(--blue); }
+  form { margin-top: 12px; }
+  button { justify-self: start; }
+  dl { margin-bottom: 6px; }
+  dl > div { display: flex; justify-content: space-between; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+  dd { text-align: right; font-weight: 720; }
+</style>

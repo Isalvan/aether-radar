@@ -2,9 +2,9 @@
 
 Vigila lo que quieres comprar y te dice cuándo hacerlo: si el precio es bueno de verdad y si te llega el dinero.
 
-![La pantalla principal: un radar con los productos y la lista de lo que falta para comprar cada uno](docs/radar.png)
+![La pantalla principal: arriba, lo que ya puedes comprar; debajo, lo que está en espera y por qué](docs/aether-radar.png)
 
-Cada punto del radar es algo que quieres. El ángulo dice qué falta (precio, dinero o los dos) y la distancia al centro, cuánto. Lo que llega al centro se puede comprar.
+Arriba sale lo que puedes comprar hoy. Debajo, lo que sigue en espera, con el motivo: falta precio, falta dinero o faltan los dos. Cada ficha tiene su historial de precios.
 
 ## Qué hace
 
@@ -26,13 +26,14 @@ Cada punto del radar es algo que quieres. El ángulo dice qué falta (precio, di
 |---|---|
 | API | PHP 8.5, Symfony 8.2, API Platform 5.1, PostgreSQL |
 | Trabajo en segundo plano | Messenger (cola en PostgreSQL) y Scheduler |
-| Web | Svelte 5, TypeScript, Vite; el radar y la gráfica son SVG propio |
+| Web | Svelte 5, TypeScript, Vite; la gráfica y las ilustraciones son SVG propio |
 
 - `api/src/Pricing`: el análisis del historial. Son clases puras, sin base de datos.
 - `api/src/Tracking`: leer tiendas, valorar un producto y las tareas periódicas.
 - `api/src/Flowt`: el cliente de Flowt. Usa su servidor MCP porque es la entrada de `aether-backend` que acepta tokens personales.
 - `api/src/State`: los *providers* y *processors* de API Platform.
 - `api/config/packages/workflow.yaml`: los estados de un producto.
+- `web/DESIGN.md`: las reglas visuales de la web.
 
 Tres decisiones de seguridad:
 

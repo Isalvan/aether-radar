@@ -1,6 +1,8 @@
-import '@fontsource-variable/archivo/wdth.css';
-import { mount } from 'svelte';
-import App from './App.svelte';
-import './app.css';
+import { mount } from 'svelte'
+import '@fontsource-variable/bricolage-grotesque/standard.css'
+import '@fontsource-variable/fraunces/standard-italic.css'
+import '@fontsource-variable/dm-sans'
+import './style.css'
+import App from './App.svelte'
 
-mount(App, { target: document.getElementById('app')! });
+mount(App, { target: document.getElementById('app')! })
