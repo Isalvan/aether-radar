@@ -9,9 +9,10 @@
   import type { Product } from '../lib/types.ts'
   import Dialog from './Dialog.svelte'
 
-  let { radar, product, close, saved }: {
+  let { radar, product, shared = '', close, saved }: {
     radar: Radar
     product?: Product
+    shared?: string
     close: () => void
     saved: (product: Product) => void
   } = $props()
@@ -19,7 +20,7 @@
   // Los datos de la tienda pueden cambiar mientras se edita la ficha.
   const original = untrack(() => product)
   let manual = $state(untrack(() => radar.me.demo || !!original))
-  let link = $state('')
+  let link = $state(untrack(() => shared))
   let name = $state(original?.name ?? '')
   let price = $state('')
   let target = $state(asInput(original?.targetPriceMinor ?? null))
@@ -47,6 +48,7 @@
         if (result.url && !result.lastError && result.currentPriceMinor === null) radar.poll(result)
       }
       radar.update(result)
+      radar.say(original ? 'Cambios guardados.' : 'Añadido al radar.')
       saved(result)
     } catch (e) {
       error = message(e)

@@ -1,8 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { changes, groupProducts, hasResult, newProduct, safeUrl } from './products.ts'
-import { route, detailLink } from './routes.ts'
+import { ago, changes, date, groupProducts, hasResult, matches, newProduct, safeUrl } from './products.ts'
+import { route, detailLink, sharedLink } from './routes.ts'
 import type { Product } from './types.ts'
 
 const products: Product[] = JSON.parse(readFileSync(new URL('../../docs/ejemplos/products.json', import.meta.url), 'utf8'))
@@ -67,4 +67,29 @@ test('la ficha y las secciones tienen rutas reproducibles sin aceptar rutas arbi
   assert.deepEqual(route('#cerrados'), { page: 'cerrados' })
   assert.deepEqual(route('#producto/../me'), { page: 'radar' })
   assert.deepEqual(route(''), { page: 'radar' })
+})
+
+test('las fechas recientes se leen en relativo y las demás con su día', () => {
+  const now = new Date(2026, 11, 22, 10, 0).getTime()
+  const at = (...time: [number, number, number, number, number]) => new Date(...time).toISOString()
+  assert.equal(ago(new Date(now + 5000).toISOString(), now), 'ahora mismo')
+  assert.equal(ago(at(2026, 11, 22, 9, 35), now), 'hace 25 minutos')
+  assert.equal(ago(at(2026, 11, 21, 20, 0), now), 'hace 14 horas')
+  assert.equal(ago(at(2026, 11, 21, 9, 0), now), 'ayer')
+  assert.equal(ago(at(2026, 11, 19, 23, 0), now), 'hace 3 días')
+  assert.equal(ago(at(2026, 11, 1, 9, 0), now), date(at(2026, 11, 1, 9, 0)))
+})
+
+test('la búsqueda ignora tildes, mayúsculas y el orden de las palabras', () => {
+  const item = { ...monitor, name: 'Cámara réflex Canon', store: 'Fnac' }
+  assert.ok(matches(item, 'canon CAMARA'))
+  assert.ok(matches(item, 'fnac'))
+  assert.ok(!matches(item, 'canon nikon'))
+})
+
+test('al compartir se encuentra el enlace aunque llegue dentro del texto', () => {
+  assert.equal(sharedLink('?title=Oferta&text=' + encodeURIComponent('Mira esto https://tienda.es/p?id=2 de Tienda')), 'https://tienda.es/p?id=2')
+  assert.equal(sharedLink('?url=https%3A%2F%2Fa.es&text=https%3A%2F%2Fb.es'), 'https://a.es')
+  assert.equal(sharedLink('?text=javascript:alert(1)'), '')
+  assert.equal(sharedLink(''), '')
 })

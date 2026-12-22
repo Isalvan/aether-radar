@@ -13,7 +13,7 @@
   import XCircle from '@lucide/svelte/icons/circle-x'
   import { message } from '../lib/api.ts'
   import { euroText, money } from '../lib/money.ts'
-  import { closed, date, safeUrl, sourceLabel } from '../lib/products.ts'
+  import { ago, closed, date, safeUrl, sourceLabel } from '../lib/products.ts'
   import type { Radar } from '../lib/radar.svelte.ts'
   import type { Product, Reading } from '../lib/types.ts'
   import ActionForm from './ActionForm.svelte'
@@ -27,7 +27,6 @@
   let sending = $state<'check' | 'resume' | 'refresh' | null>(null)
   let busy = $derived(sending !== null)
   let error = $state('')
-  let confirmation = $state('')
   let readings = $state.raw<Reading[]>([])
   let loading = $state(true)
   let retry = $state(0)
@@ -59,7 +58,6 @@
   async function run(action: 'resume' | 'check' | 'refresh') {
     if (busy) return
     error = ''
-    confirmation = ''
     sending = action
     try {
       const result = action === 'refresh' ? await radar.client.product(product.id)
@@ -68,7 +66,7 @@
       if (action === 'check') radar.poll(result)
       else {
         delete radar.checkError[result.id]
-        confirmation = action === 'resume' ? 'El radar vuelve a vigilar este producto.' : 'Ficha actualizada.'
+        radar.say(action === 'resume' ? 'El radar vuelve a vigilar este producto.' : 'Ficha actualizada.')
       }
     } catch (e) {
       if (action === 'resume') error = message(e)
@@ -118,14 +116,13 @@
     {/if}
   </div>
   {#if error}<p class="error" role="alert">{error}</p>{/if}
-  {#if confirmation}<p class="hint" role="status">{confirmation}</p>{/if}
   <div class="body">
     <section class="history">
-      {#if readingError || loading}<h2>Historial de precios</h2>{/if}
+      {#if readingError || (loading && !readings.length)}<h2>Historial de precios</h2>{/if}
       {#if readingError}
         <div class="row"><p class="error" role="alert">{readingError}</p><button class="link" onclick={() => retry++}>Reintentar</button></div>
-      {:else if loading}
-        <p role="status">Cargando precios…</p>
+      {:else if loading && !readings.length}
+        <p class="drawing" role="status">Cargando precios…</p>
       {:else}
         <History {readings} assessment={a} {done} />
       {/if}
@@ -171,12 +168,12 @@
         <h2>Última lectura</h2>
         <div aria-live="polite">
           {#if latest}
-            <p>{date(latest.observedAt, 'time')} · {sourceLabel[latest.source]}</p>
+            <p title={date(latest.observedAt, 'time')}><span class="when">{ago(latest.observedAt)}</span> · {sourceLabel[latest.source]}</p>
           {:else if !loading && !readingError}
             <p class="muted">Aún no hay precios registrados.</p>
           {/if}
           {#if product.lastCheckedAt && latest?.observedAt !== product.lastCheckedAt}
-            <p class="hint">Consulta a la tienda el {date(product.lastCheckedAt, 'time')}.</p>
+            <p class="hint">Tienda consultada {ago(product.lastCheckedAt)}.</p>
           {/if}
           {#if product.lastError}
             <p class="issue"><CircleAlert />{euroText(product.lastError)}</p>
@@ -219,6 +216,9 @@
   .discard { margin-left: auto; color: var(--muted); }
   .body { margin-top: clamp(30px, 3.8vw, 52px); }
   h2 { font-size: clamp(1.55rem, 2.45vw, 2rem); margin-bottom: 16px; }
+  .drawing { min-height: 300px; color: var(--muted); }
+  .when { display: inline-block; }
+  .when::first-letter { text-transform: uppercase; }
   .notes {
     display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(30px, 6vw, 88px);
     border-top: 1.5px solid var(--ink); margin-top: 30px; padding-top: 34px;

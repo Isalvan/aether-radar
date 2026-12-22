@@ -2,7 +2,8 @@
   import { onMount, tick } from 'svelte'
   import { api, ApiError, message, offline } from './lib/api.ts'
   import { closed } from './lib/products.ts'
-  import { detailLink, route } from './lib/routes.ts'
+  import { morph } from './lib/motion.ts'
+  import { detailLink, route, sharedLink } from './lib/routes.ts'
   import { Radar } from './lib/radar.svelte.ts'
   import Entry from './components/Entry.svelte'
   import Header from './components/Header.svelte'
@@ -11,6 +12,8 @@
   import Detail from './components/Detail.svelte'
   import Alerts from './components/Alerts.svelte'
   import Settings from './components/Settings.svelte'
+  import Skeleton from './components/Skeleton.svelte'
+  import Toast from './components/Toast.svelte'
   import type { Product } from './lib/types.ts'
 
   const storageKey = 'aether-radar.token'
@@ -19,6 +22,9 @@
   let product = $derived(radar?.products.find(item => item.id === current.id))
   let page = $derived(product && closed(product) ? 'cerrados' : current.page)
   let adding = $state(false)
+  let shared = $state(sharedLink(location.search))
+  // Producto que se abre o se cierra: su vale une la lista con la ficha.
+  let opened = $state('')
   let online = $state(navigator.onLine)
   let pending = $state(false)
   let restoring = $state(true)
@@ -60,6 +66,7 @@
       savedKey = ''
       restoring = false
       radar.refresh()
+      if (shared) adding = true
       void tick().then(() => main?.focus())
     } catch (error) {
       if (restoring && error instanceof ApiError && error.status === 401) logout(true)
@@ -73,11 +80,27 @@
   }
 
   async function navigate() {
-    const previous = current
-    current = route(location.hash)
-    adding = false
-    if (current.page === 'avisos') void radar?.loadAlerts(true)
+    const next = route(location.hash)
+    stopAdding()
+    if (next.page === 'avisos') void radar?.loadAlerts(true)
+    opened = next.id || current.id || ''
     await tick()
+    // Un diálogo que aún se está cerrando no dejaría mover el foco.
+    for (const dialog of document.querySelectorAll('dialog')) dialog.close()
+    await morph(async () => {
+      const previous = current
+      current = next
+      await tick()
+      place(previous)
+    })
+  }
+
+  function stopAdding() {
+    adding = false
+    shared = ''
+  }
+
+  function place(previous: typeof current) {
     if (previous.id && !current.id) {
       const row = main?.querySelector<HTMLAnchorElement>('a[href="' + detailLink(previous.id) + '"]')
       if (row) {
@@ -101,6 +124,7 @@
   }
 
   onMount(() => {
+    if (location.search) history.replaceState(null, '', location.pathname + location.hash)
     try { savedKey = localStorage.getItem(storageKey) || '' } catch { storageError = true }
     if (savedKey) void login(savedKey)
     else restoring = false
@@ -161,7 +185,7 @@
         <div class="notice row" role="alert">{radar.listError}<button class="link" disabled={radar.loading} onclick={() => radar?.loadProducts()}>Reintentar</button></div>
       {/if}
       {#if radar.loading && !radar.products.length}
-        <p class="loading" role="status">Consultando productos…</p>
+        <Skeleton />
       {:else if current.id}
         {#if product}
           {#key current.id}<Detail {radar} {product} {removed} />{/key}
@@ -169,12 +193,13 @@
           <div class="empty"><h1>Producto no encontrado</h1><a class="link" href="#radar">Volver a mi radar</a></div>
         {/if}
       {:else if radar.products.length || !radar.listError}
-        <Products {radar} archive={page === 'cerrados'} add={() => adding = true} />
+        <Products {radar} {opened} archive={page === 'cerrados'} add={() => adding = true} />
       {/if}
     {/if}
   </main>
+  <Toast {radar} />
   {#if adding}
-    <ProductForm {radar} close={() => adding = false} saved={created} />
+    <ProductForm {radar} {shared} close={stopAdding} saved={created} />
   {/if}
 {/if}
 

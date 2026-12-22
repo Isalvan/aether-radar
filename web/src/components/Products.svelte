@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { onMount, untrack } from 'svelte'
+  import { flip } from 'svelte/animate'
   import Archive from '@lucide/svelte/icons/archive'
   import ArrowRight from '@lucide/svelte/icons/arrow-right'
   import BadgeCheck from '@lucide/svelte/icons/badge-check'
@@ -8,21 +10,34 @@
   import ShoppingBag from '@lucide/svelte/icons/shopping-bag'
   import XCircle from '@lucide/svelte/icons/circle-x'
   import { euroText, money } from '../lib/money.ts'
-  import { date, groupProducts } from '../lib/products.ts'
+  import { ms } from '../lib/motion.ts'
+  import { date, groupProducts, matches } from '../lib/products.ts'
   import { detailLink } from '../lib/routes.ts'
   import type { Radar } from '../lib/radar.svelte.ts'
   import Lookout from './Lookout.svelte'
   import Warnings from './Warnings.svelte'
   import Signal from './Signal.svelte'
 
-  let { radar, archive, add }: { radar: Radar, archive: boolean, add: () => void } = $props()
+  let { radar, opened, archive, add }: { radar: Radar, opened: string, archive: boolean, add: () => void } = $props()
   let groups = $derived(groupProducts(radar.products))
-  let rows = $derived(archive ? groups.archive : groups.waiting)
+  let all = $derived(archive ? groups.archive : groups.waiting)
+  let search = $state('')
+  // Con pocos productos se encuentran a simple vista.
+  let searchable = $derived(all.length > 8)
+  let rows = $derived(searchable && search.trim() ? all.filter(item => matches(item, search.trim())) : all)
+  let entering = $state(untrack(() => !radar.shown))
+
+  onMount(() => {
+    radar.shown = true
+    // Lo que llegue después no debe repetir la entrada.
+    const timer = setTimeout(() => entering = false, 900)
+    return () => clearTimeout(timer)
+  })
 </script>
 
 {#if archive}
   <h1>Cerrados</h1>
-  {#if rows.length}
+  {#if all.length}
     <p class="savings">Te has ahorrado <strong class="display">{money(groups.saved)}</strong> al descartar.</p>
     <p class="hint">Sumamos el último precio conocido de cada producto descartado.</p>
   {:else}
@@ -31,7 +46,7 @@
       <p>Aquí verás lo que has comprado o descartado.</p><a class="link" href="#radar">Volver a mi radar <ArrowRight /></a>
     </div>
   {/if}
-{:else if !groups.ready.length && !rows.length}
+{:else if !groups.ready.length && !all.length}
   <div class="empty">
     <div class="first"><Lookout /></div>
     <h1>Estrena tu <em>radar</em></h1>
@@ -51,10 +66,10 @@
     </button>
   </div>
   {#if groups.ready.length}
-    <ul class="tickets">
+    <ul class={['tickets', { entering }]}>
       {#each groups.ready as item, i (item.id)}
-        <li>
-          <a class="ticket" href={detailLink(item.id)}>
+        <li style:--i={i} animate:flip={{ duration: ms(260) }}>
+          <a class="ticket" style:view-transition-name={item.id === opened ? 'vale' : null} href={detailLink(item.id)}>
             {#if i === 0}<div class="peeking"><Lookout peek /></div>{:else}<span class="seal"><BadgeCheck /></span>{/if}
             <div class="purchase">
               <h2>{euroText(item.name)}</h2>
@@ -72,16 +87,20 @@
   {:else}
     <p class="muted note">Todavía no hay ningún producto listo para comprar.</p>
   {/if}
-  {#if rows.length}
-    <h2 class="block">En espera <span>{rows.length}</span></h2>
+  {#if all.length}
+    <h2 class="block">En espera <span>{all.length}</span></h2>
   {/if}
 {/if}
 
+{#if searchable}
+  <input class="search" type="search" bind:value={search} placeholder="Buscar" aria-label="Buscar producto" />
+  {#if !rows.length}<p class="muted note" role="status">No hay ningún producto que se llame así.</p>{/if}
+{/if}
 {#if rows.length}
-  <ul class={["lines", { archive }]}>
-    {#each rows as item (item.id)}
-      <li>
-        <a class="line" href={detailLink(item.id)}>
+  <ul class={["lines", { archive, entering }]}>
+    {#each rows as item, i (item.id)}
+      <li style:--i={Math.min(i + groups.ready.length, 9)} animate:flip={{ duration: ms(260) }}>
+        <a class="line" style:view-transition-name={item.id === opened ? 'vale' : null} href={detailLink(item.id)}>
           <div class="summary">
             <h3>{euroText(item.name)}</h3>
             {#if archive}
@@ -116,6 +135,11 @@
 
 <style>
   ul { list-style: none; padding: 0; }
+  .entering li { animation: arrive .38s calc(var(--i) * 45ms) cubic-bezier(.2, .8, .3, 1) backwards; }
+  @keyframes arrive { from { opacity: 0; transform: translateY(14px); } }
+  .entering .peeking :global(svg) { animation: peek .5s .35s cubic-bezier(.3, 1.4, .5, 1) backwards; }
+  @keyframes peek { from { transform: translateY(75%); } }
+  .search { margin-top: 18px; max-width: 420px; }
   .first { width: min(230px, 70%); }
   .heading { flex-wrap: nowrap; gap: 8px; }
   .refresh { flex: 0 0 auto; color: var(--muted); font-size: .95rem; min-width: 44px; }

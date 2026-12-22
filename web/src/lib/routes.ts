@@ -7,6 +7,16 @@ export function route(hash: string): { page: Page, id?: string } {
   return { page: 'radar' }
 }
 
+// Al compartir desde una tienda, Android suele mandar el enlace dentro del texto.
+export function sharedLink(search: string) {
+  const params = new URLSearchParams(search)
+  for (const key of ['url', 'text', 'title']) {
+    const link = /https?:\/\/\S+/i.exec(params.get(key) ?? '')
+    if (link) return link[0]
+  }
+  return ''
+}
+
 export function detailLink(id: string) {
   return '#producto/' + encodeURIComponent(id)
 }

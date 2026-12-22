@@ -1,6 +1,9 @@
 <script lang="ts">
+  import { untrack } from 'svelte'
   import { euroText, money } from '../lib/money.ts'
   import { closed, date, safeUrl } from '../lib/products.ts'
+  import { fly } from 'svelte/transition'
+  import { ms } from '../lib/motion.ts'
   import type { Product, Signal } from '../lib/types.ts'
   import Lookout from './Lookout.svelte'
 
@@ -16,6 +19,8 @@
   let signal = $derived(product.assessment.signal)
   let done = $derived(closed(product))
   let amount = $derived(product.currentPriceMinor === null ? 'Sin leer' : money(product.currentPriceMinor))
+  // El sello solo cae cuando se cierra delante de ti, no al abrir la ficha.
+  const before = untrack(() => product.status)
   let failedImage = $state('')
   let image = $derived(safeUrl(product.imageUrl, true))
 </script>
@@ -23,7 +28,7 @@
 <section class={['ticket', { ready: !done && signal === 'buy', done }]} aria-live="polite">
   <div class="decision">
     {#if done}
-      <h2>{product.status === 'bought' ? 'Comprado' : 'Descartado'}</h2>
+      <h2 class={{ stamp: product.status !== before }}>{product.status === 'bought' ? 'Comprado' : 'Descartado'}</h2>
       <p>
         {#if product.status === 'bought' && product.boughtPriceMinor !== null}
           Pagaste {money(product.boughtPriceMinor)}{product.closedAt ? ' · ' : ''}
@@ -31,9 +36,9 @@
         {#if product.closedAt}{date(product.closedAt)}{/if}
       </p>
     {:else}
-      <h2>{verdicts[signal][0]} <em>{verdicts[signal][1]}<svg viewBox="0 0 200 16" preserveAspectRatio="none" aria-hidden="true">
+      <h2>{verdicts[signal][0]} <em>{verdicts[signal][1]}{#key signal}<svg viewBox="0 0 200 16" preserveAspectRatio="none" aria-hidden="true">
         <path d="M1 12Q74-5 195 4Q204 6 195 10Q112 5 5 16Q0 16 1 12Z" fill="var(--orange)"/>
-      </svg></em></h2>
+      </svg>{/key}</em></h2>
       <p>{euroText(product.assessment.reason)}</p>
     {/if}
   </div>
@@ -46,7 +51,9 @@
   {/if}
   <div class="stub">
     <span>{done ? 'Último precio' : 'Precio actual'}</span>
-    <strong class="display price" style:--chars={amount.length}>{amount}</strong>
+    {#key amount}
+      <strong class="display price" style:--chars={amount.length} in:fly={{ y: 16, duration: ms(260) }}>{amount}</strong>
+    {/key}
   </div>
 </section>
 
@@ -60,6 +67,8 @@
     align-items: center;
     border-radius: 18px;
     isolation: isolate;
+    view-transition-name: vale;
+    transition: background-color .3s, color .3s;
   }
   .ready { background: #2445ce; color: #fffaf0; --seam: #a3b6ff; }
   .done { background: var(--surface); }
@@ -67,7 +76,10 @@
   h2 { font-size: clamp(2.1rem, 4.2vw, 3.75rem); line-height: 1.12; }
   em { position: relative; font-size: 1.05em; }
   .ready em { color: inherit; }
-  em svg { position: absolute; width: 100%; height: .2em; bottom: -.035em; left: 0; z-index: -1; }
+  em svg { position: absolute; width: 100%; height: .2em; bottom: -.035em; left: 0; z-index: -1; animation: underline .42s .2s ease-out backwards; }
+  @keyframes underline { from { clip-path: inset(-50% 100% -50% 0); } to { clip-path: inset(-50% 0 -50% 0); } }
+  .stamp { transform-origin: 0 60%; animation: stamp .34s cubic-bezier(.3, 1.5, .5, 1); }
+  @keyframes stamp { from { opacity: 0; transform: scale(1.5) rotate(-5deg); } }
   p { margin-top: 20px; font-size: clamp(1.05rem, 1.54vw, 1.28rem); max-width: 39ch; }
   p:empty { display: none; }
   .mascot { align-self: end; margin-right: 10px; }

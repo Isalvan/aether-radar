@@ -75,9 +75,9 @@
           {#each levels as tick}
             <path d={'M0 ' + tick.y + 'H' + width} stroke="var(--line)"/>
           {/each}
-          <path d={plot.path} fill="none" stroke="var(--blue)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path class="trace" pathLength="1" d={plot.path} fill="none" stroke="var(--blue)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
           {#if plot.extension && plot.last}
-            <path d={'M' + plot.last.x + ' ' + plot.last.y + 'H' + plot.extension.x} stroke="var(--blue)" stroke-width="3.5" stroke-linecap="round" opacity=".45"/>
+            <path class="after" d={'M' + plot.last.x + ' ' + plot.last.y + 'H' + plot.extension.x} stroke="var(--blue)" stroke-width="3.5" stroke-linecap="round" opacity=".45"/>
           {/if}
           {#if plot.target !== null}
             <path d={'M0 ' + plot.target + 'H' + width} stroke="var(--rust)" stroke-width="2" stroke-dasharray="8 6"/>
@@ -85,7 +85,7 @@
           {#if selected !== null}
             <path d={'M' + point.x + ' 0V' + chartHeight} stroke="var(--muted)"/>
           {/if}
-          <circle cx={point.x} cy={point.y} r="7" fill="var(--blue)" stroke="var(--paper)" stroke-width="3"/>
+          <circle class="after" cx={point.x} cy={point.y} r="7" fill="var(--blue)" stroke="var(--paper)" stroke-width="3"/>
         </svg>
         {#if plot.target !== null}
           <span
@@ -156,6 +156,11 @@
   .levels span { grid-area: 1 / 1; position: relative; transform: translateY(-50%); text-align: right; }
   .plot { position: relative; cursor: crosshair; touch-action: pan-y; }
   .plot svg { width: 100%; display: block; }
+  .trace { animation: trace .75s ease-in-out; }
+  .after { animation: appear .2s .7s backwards; }
+  circle { transition: cx .12s ease-out, cy .12s ease-out; }
+  @keyframes trace { from { stroke-dasharray: 1; stroke-dashoffset: 1; } to { stroke-dasharray: 1; stroke-dashoffset: 0; } }
+  @keyframes appear { from { opacity: 0; } }
   .goal {
     position: absolute; width: max-content; max-width: calc(100% - 4px);
     pointer-events: none; text-wrap: balance; text-align: center;
@@ -169,7 +174,6 @@
     border-right: 2px dashed; border-top: 2px dashed;
   }
   .scale { grid-column: 2; margin-top: 4px; }
-  .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .summary { margin-top: 20px; }
   details { margin-top: 12px; }
   summary { display: flex; min-height: 44px; align-items: center; gap: 8px; color: var(--blue); font-weight: 680; }

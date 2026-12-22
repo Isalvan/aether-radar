@@ -32,7 +32,7 @@
         <a href={'#' + id} aria-current={section === id ? 'page' : undefined}>
           <Icon /> {label}
           {#if id === 'avisos' && unread}
-            <span class="badge" aria-label={unread + ' sin leer'}>{unread}</span>
+            {#key unread}<span class="badge" aria-label={unread + ' sin leer'}>{unread}</span>{/key}
           {/if}
         </a>
       {/each}
@@ -51,12 +51,14 @@
   nav a[aria-current], nav a:hover { color: var(--blue); }
   nav a[aria-current]::after { content: ''; position: absolute; inset: auto 0 -1px; height: 3px; background: currentColor; }
   .badge { display: grid; place-items: center; background: var(--orange); color: #171f33; font-size: .8rem; font-weight: 800; border-radius: 100px; min-width: 21px; padding: 0 5px; height: 21px; }
+  .badge { animation: pop .32s cubic-bezier(.3, 1.6, .5, 1); }
+  @keyframes pop { from { transform: scale(.4); } }
   @media (max-width: 1050px) and (min-width: 901px) { nav :global(svg), .logo > span { display: none; } }
   @media (max-width: 900px) {
     .wrap { min-height: 72px; }
     nav {
       background: var(--paper); border-top: 1px solid var(--line);
-      position: fixed; bottom: 0; inset-inline: 0; z-index: 4;
+      position: fixed; bottom: 0; inset-inline: 0; z-index: 4; view-transition-name: nav;
       display: grid; grid-template-columns: repeat(4, 1fr); gap: 0;
       padding-bottom: env(safe-area-inset-bottom);
     }

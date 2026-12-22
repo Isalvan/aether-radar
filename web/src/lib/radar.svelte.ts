@@ -16,6 +16,9 @@ export class Radar {
   walletError = $state('')
   checking = $state.raw<string[]>([])
   checkError = $state<Record<string, string>>({})
+  toast = $state.raw<{ text: string } | null>(null)
+  // La lista entra animada una sola vez, no cada vez que se vuelve a ella.
+  shown = false
   client: ReturnType<typeof api>
   private controller = new AbortController()
   private listVersion = 0
@@ -26,6 +29,10 @@ export class Radar {
   constructor(session: Session, token: string, expired: () => void) {
     this.me = session
     this.client = api(token, this.controller.signal, expired)
+  }
+
+  say(text: string) {
+    this.toast = { text }
   }
 
   destroy() {

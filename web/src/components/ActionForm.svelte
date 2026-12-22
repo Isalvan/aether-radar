@@ -16,6 +16,7 @@
 
   const titles = { buy: 'Marcar como comprado', prices: 'Apuntar un precio', discard: '¿Descartar producto?', delete: '¿Borrar producto?' }
   const buttons = { buy: 'Marcar como comprado', prices: 'Guardar precio', discard: 'Descartar', delete: 'Borrar definitivamente' }
+  const results = { buy: 'Compra apuntada.', prices: 'Precio apuntado.', discard: 'Descartado. Ese dinero se queda contigo.', delete: 'Producto borrado.' }
   let price = $state(untrack(() => action === 'buy' ? asInput(product.currentPriceMinor) : ''))
   let pending = $state(false)
   let error = $state('')
@@ -35,6 +36,7 @@
         radar.update(result)
         void radar.loadAlerts()
       }
+      radar.say(results[action])
       close()
     } catch (e) {
       error = message(e)

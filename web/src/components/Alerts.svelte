@@ -1,12 +1,12 @@
 <script lang="ts">
-  import Bell from '@lucide/svelte/icons/bell'
   import CheckCheck from '@lucide/svelte/icons/check-check'
   import ChevronRight from '@lucide/svelte/icons/chevron-right'
   import type { Radar } from '../lib/radar.svelte.ts'
   import { message } from '../lib/api.ts'
   import { euroText } from '../lib/money.ts'
-  import { date } from '../lib/products.ts'
+  import { ago, date } from '../lib/products.ts'
   import { detailLink } from '../lib/routes.ts'
+  import Lookout from './Lookout.svelte'
   import type { Alert } from '../lib/types.ts'
 
   let { radar }: { radar: Radar } = $props()
@@ -53,7 +53,7 @@
   {:else if radar.alertLoading}
     <p class="loading" role="status">Cargando avisos…</p>
   {:else if !radar.alertError}
-    <div class="empty"><Bell /><h2>Aún no hay avisos</h2><p>Aquí te avisaremos cuando sea buen momento para comprar.</p></div>
+    <div class="empty"><div class="mascot"><Lookout peek /></div><h2>Aún no hay avisos</h2><p>Aquí te avisaremos cuando sea buen momento para comprar.</p></div>
   {/if}
 </div>
 
@@ -61,7 +61,7 @@
   <div>
     <div class="meta">
       {#if !item.readAt}<strong>Sin leer</strong>{/if}
-      <time datetime={item.createdAt}>{date(item.createdAt, 'time')}</time>
+      <time datetime={item.createdAt} title={date(item.createdAt, 'time')}>{ago(item.createdAt)}</time>
     </div>
     {#if item.product}<h2>{euroText(item.product.name)}</h2>{/if}
     <p>{euroText(item.message)}</p>
@@ -70,6 +70,7 @@
 
 <style>
   .narrow { margin-inline: auto; }
+  .mascot { width: min(190px, 55%); }
   ul { list-style: none; padding: 0; border-top: 1.5px solid var(--ink); }
   li { border-bottom: 1px solid var(--line); }
   a, .orphan { display: flex; justify-content: space-between; gap: 20px; align-items: center; padding-block: 26px; }

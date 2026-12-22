@@ -98,4 +98,23 @@ export function date(iso: string, style: 'day' | 'time' | 'short' = 'day') {
   return (style === 'day' ? calendar : style === 'time' ? timestamp : short).format(new Date(iso))
 }
 
+const relative = new Intl.RelativeTimeFormat('es-ES', { numeric: 'auto' })
+
+// Durante la última semana se entiende mejor «hace 3 horas» que una fecha.
+export function ago(iso: string, now = Date.now()) {
+  const minutes = Math.floor((now - Date.parse(iso)) / 60000)
+  if (minutes < 1) return 'ahora mismo'
+  if (minutes < 60) return relative.format(-minutes, 'minute')
+  if (minutes < 1440) return relative.format(-Math.floor(minutes / 60), 'hour')
+  const midnight = (time: number) => new Date(time).setHours(0, 0, 0, 0)
+  const days = Math.round((midnight(now) - midnight(Date.parse(iso))) / 86400000)
+  return days < 7 ? relative.format(-days, 'day') : date(iso)
+}
+
+export function matches(product: Product, search: string) {
+  const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+  const name = plain(product.name + ' ' + (product.store ?? ''))
+  return plain(search).split(/\s+/).every(word => name.includes(word))
+}
+
 export const sourceLabel = { demo: 'Demo', manual: 'A mano', shop: 'Tienda' }
