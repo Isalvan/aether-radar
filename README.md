@@ -13,6 +13,7 @@ Arriba sale lo que puedes comprar hoy. Debajo, lo que sigue en espera, con el mo
 - **Detecta rebajas dudosas.** Compara el «antes» de la tienda con el precio más bajo de los 30 días anteriores a la rebaja, que es el criterio de la directiva europea.
 - **Mira tus huchas de [Flowt](https://github.com/Isalvan/flowt)**, solo para leer. Puedes reservar una parte que no quieres tocar.
 - **Avisa una vez** cuando algo se puede comprar.
+- **Se instala en el móvil.** En Android, comparte un producto desde la tienda con Aether Radar y el enlace llega ya puesto.
 
 ## Lo que no hace
 
