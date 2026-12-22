@@ -10,7 +10,7 @@ La pregunta «¿Lo compro o espero?» se lee en dos tiempos, como un diálogo en
 
 **Historial.** Una línea de precio y otra de objetivo, con su rótulo. Nada más: ni rayados, ni puntos, ni leyenda. El último precio llega hasta hoy en un trazo más claro. La guía vertical solo aparece al tocar. El mínimo y lo habitual se cuentan en una frase. Con una sola lectura no hay gráfica. Usamos marcas redondas y un rango de al menos el 10 % del precio central o 4 €.
 
-**Movimiento.** Cada animación cuenta algo y dura menos de medio segundo; solo la gráfica se toma tres cuartos en dibujarse. El vale de la lista crece hasta ser la ficha y vuelve a su sitio al cerrarla. El subrayado del veredicto se traza, el sello de «Comprado» cae y el precio nuevo sube. La lista entra escalonada una sola vez por sesión. Nada se mueve en bucle salvo la espera. En JavaScript, las duraciones pasan por `ms()` de `lib/motion.ts` para respetar el movimiento reducido.
+**Movimiento.** Cada animación cuenta algo y dura menos de medio segundo; la gráfica se toma tres cuartos en dibujarse y el cambio de tema, algo más de un segundo. El vale de la lista crece hasta ser la ficha y vuelve a su sitio al cerrarla. El subrayado del veredicto se traza, el sello de «Comprado» cae y el precio nuevo sube. La lista entra escalonada una sola vez por sesión. El tema cambia mirando por los prismáticos: las dos lentes se abren desde el botón hasta llenar la pantalla. Nada se mueve en bucle salvo la espera. En JavaScript, las duraciones pasan por `ms()` de `lib/motion.ts` para respetar el movimiento reducido.
 
 **Cerrados.** Lo comprado o descartado cambia la mascota por un sello de caucho y enseña solo lo que aún importa: cuánto pagaste, cuándo y el historial. Sin rebajas, objetivo ni hucha.
 

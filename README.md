@@ -13,6 +13,7 @@ Arriba sale lo que puedes comprar hoy. Debajo, lo que sigue en espera, con el mo
 - **Detecta rebajas dudosas.** Compara el «antes» de la tienda con el precio más bajo de los 30 días anteriores a la rebaja, que es el criterio de la directiva europea.
 - **Mira tus huchas de [Flowt](https://github.com/Isalvan/flowt)**, solo para leer. Puedes reservar una parte que no quieres tocar.
 - **Avisa una vez** cuando algo se puede comprar.
+- **Sabe cuándo está agotado.** Si la tienda lo dice, no te lo recomienda aunque el precio sea bueno.
 - **Se instala en el móvil.** En Android, comparte un producto desde la tienda con Aether Radar y el enlace llega ya puesto.
 
 ## Lo que no hace
@@ -38,7 +39,7 @@ Arriba sale lo que puedes comprar hoy. Debajo, lo que sigue en espera, con el mo
 
 Tres decisiones de seguridad:
 
-- El servidor visita enlaces que escribe el usuario, así que el cliente HTTP rechaza las redes privadas, otros puertos y las páginas de más de 5 MB. Las cuentas demo no pueden usar enlaces.
+- El servidor visita enlaces que escribe el usuario, así que el cliente HTTP rechaza las redes privadas, otros puertos, las redirecciones que lleven a ellos y las páginas de más de 5 MB. Las cuentas demo no pueden usar enlaces.
 - El token de Flowt se guarda cifrado con sodium y nunca sale por la API. Los tokens del radar se guardan como hash.
 - Cada consulta se filtra por propietario en un único sitio (`api/src/Doctrine/OwnerExtension.php`). Lo ajeno da 404.
 
