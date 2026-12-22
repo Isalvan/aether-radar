@@ -20,10 +20,15 @@
   }
 
   onMount(() => {
+    const opener = document.activeElement
     modal.showModal()
     const field = modal.querySelector<HTMLInputElement>('input:not([disabled])')
     if (field && window.matchMedia('(pointer: fine)').matches) field.focus({ preventScroll: true })
-    return () => modal.close()
+    return () => {
+      modal.close()
+      // Si ya ha salido de la página, el navegador no devuelve el foco.
+      if (document.activeElement === document.body && opener instanceof HTMLElement) opener.focus({ preventScroll: true })
+    }
   })
 </script>
 
