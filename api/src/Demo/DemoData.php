@@ -38,7 +38,7 @@ final class DemoData
     {
         // [días atrás, precio, «antes» anunciado]
         $this->add($account, 'Auriculares con cancelación de ruido', 'demo-caprichos', 0, null, [[88, 34900], [61, 32900], [40, 34900], [19, 31900], [2, 27900, 31900]]);
-        $this->add($account, 'Monitor 27" 1440p', 'demo-tecnologia', 10_000, 25_000, [[80, 32900], [52, 29900], [30, 31900], [9, 27900]]);
+        $this->add($account, 'Monitor 27" 1440p', 'demo-tecnologia', 10_000, 25_000, [[80, 32900], [52, 29900], [30, 31900], [9, 24900]], true);
         $this->add($account, 'Cafetera espresso', 'demo-casa', 0, null, [[86, 28900], [57, 27900], [33, 28900], [4, 23900, 28900]]);
         // Subió dos semanas antes de «rebajarse»: el precio de ahora es el de siempre.
         $this->add($account, 'Robot aspirador', 'demo-tecnologia', 0, null, [[89, 29900], [18, 39900], [3, 29900, 44900]]);
@@ -55,7 +55,7 @@ final class DemoData
     }
 
     /** @param non-empty-list<array{0: int, 1: int, 2?: int}> $history */
-    private function add(Account $account, string $name, string $walletId, int $reserve, ?int $target, array $history): Product
+    private function add(Account $account, string $name, string $walletId, int $reserve, ?int $target, array $history, bool $soldOut = false): Product
     {
         $now = $this->clock->now();
         $product = new Product($account, $name, null, $now->modify(\sprintf('-%d days', $history[0][0])));
@@ -66,6 +66,9 @@ final class DemoData
         foreach ($history as $step) {
             $product->priceSeen($step[1]);
             $this->entityManager->persist(new PriceReading($product, $step[1], $step[2] ?? null, PriceReading::DEMO, $now->modify(\sprintf('-%d days', $step[0]))));
+        }
+        if ($soldOut) {
+            $product->checkedSoldOut($now);
         }
         $this->evaluator->evaluate($product);
 

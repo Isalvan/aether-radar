@@ -221,7 +221,8 @@ final class ProductTest extends ApiCase
             $signals[$product['name']] = $product['assessment']['signal'];
         }
         self::assertSame('buy', $signals['Auriculares con cancelación de ruido']);
-        self::assertSame('wait_price', $signals['Monitor 27" 1440p']);
+        self::assertSame('sold_out', $signals['Monitor 27" 1440p']);
+        self::assertSame('wait_price', $signals['Robot aspirador']);
         self::assertSame('wait_money', $signals['Cafetera espresso']);
         self::assertSame('wait_both', $signals['Bici de gravel']);
         self::assertSame('learning', $signals['Teclado mecánico']);
