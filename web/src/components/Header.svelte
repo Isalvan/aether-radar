@@ -6,6 +6,7 @@
   import Settings2 from '@lucide/svelte/icons/settings-2'
   import type { Page } from '../lib/routes.ts'
   import Brand from './Brand.svelte'
+  import ThemeToggle from './ThemeToggle.svelte'
   let { section, unread, demo, add }: {
     section: Page
     unread: number
@@ -37,13 +38,14 @@
         </a>
       {/each}
     </nav>
-    <button class="button primary" onclick={add}><Plus />Añadir</button>
+    <div class="tools"><ThemeToggle /><button class="button primary" onclick={add}><Plus />Añadir</button></div>
   </div>
 </header>
 
 <style>
   header { border-bottom: 1px solid var(--line); view-transition-name: header; position: relative; z-index: 4; }
   .wrap { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 88px; }
+  .tools { display: flex; align-items: center; gap: 6px; flex: none; }
   .logo, .logo a { display: flex; align-items: center; gap: 12px; min-height: 44px; }
   .logo > span { border: 1px solid var(--edge); color: var(--muted); font-size: .79rem; padding: 2px 6px; border-radius: 5px; font-weight: 630; }
   nav { display: flex; align-items: stretch; gap: clamp(18px, 2.5vw, 36px); align-self: stretch; }

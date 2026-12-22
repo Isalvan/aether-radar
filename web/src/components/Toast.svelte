@@ -31,7 +31,6 @@
     background: var(--ink); color: var(--paper); font-weight: 620;
     padding: 12px 20px 12px 16px; border-radius: 14px; max-width: 46ch;
   }
-  p :global(svg) { color: var(--orange); stroke-width: 3; }
-  @media (prefers-color-scheme: dark) { p :global(svg) { color: #943817; } }
+  p :global(svg) { color: light-dark(#ff7849, #943817); stroke-width: 3; }
   @media (max-width: 900px) { .place { bottom: calc(82px + env(safe-area-inset-bottom)); } }
 </style>

@@ -5,6 +5,7 @@
   import Dialog from './Dialog.svelte'
   import Brand from './Brand.svelte'
   import Lookout from './Lookout.svelte'
+  import ThemeToggle from './ThemeToggle.svelte'
   import Steps from './Steps.svelte'
 
   let { login, pending, error, clearError }: {
@@ -38,7 +39,7 @@
 <div class="wrap entry">
   <header>
     <Brand />
-    <button class="button" disabled={pending} onclick={toggle}><KeyRound />Entrar con token</button>
+    <div class="tools"><ThemeToggle /><button class="button" disabled={pending} onclick={toggle}><KeyRound />Entrar con token</button></div>
   </header>
   <main>
     <section class="cover">
@@ -75,6 +76,7 @@
 {/if}
 
 <style>
+  .tools { display: flex; align-items: center; gap: 6px; }
   header { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: clamp(84px, 8vw, 104px); }
   header button { font-size: .97rem; }
   .cover {

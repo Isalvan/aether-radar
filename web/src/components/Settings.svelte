@@ -6,6 +6,7 @@
   import { date } from '../lib/products.ts'
   import { euroText, money } from '../lib/money.ts'
   import Dialog from './Dialog.svelte'
+  import ThemeToggle from './ThemeToggle.svelte'
 
   let { radar, logout }: { radar: Radar, logout: () => void } = $props()
   let token = $state('')
@@ -76,6 +77,10 @@
         <button class="button primary" disabled={pending}>{pending ? 'Conectando…' : 'Conectar Flowt'}</button>
       </form>
     {/if}
+  </section>
+  <section>
+    <h2>Apariencia</h2>
+    <ThemeToggle full />
   </section>
   <section>
     <h2>Sesión</h2>
