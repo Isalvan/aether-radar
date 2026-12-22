@@ -5,17 +5,17 @@
   import { fly } from 'svelte/transition'
   import { ms } from '../lib/motion.ts'
   import type { Product, Signal } from '../lib/types.ts'
-  import Lookout from './Lookout.svelte'
+  import Lookout, { type Pose } from './Lookout.svelte'
 
   let { product }: { product: Product } = $props()
-  const verdicts: Record<Signal, [string, string]> = {
-    buy: ['Compra', 'ahora'],
-    wait_price: ['Aún', 'no'],
-    wait_money: ['Mejor', 'espera'],
-    wait_both: ['Mejor', 'espera'],
-    learning: ['Aún es', 'pronto'],
-    money_unknown: ['Saldo sin', 'confirmar'],
-    sold_out: ['Está', 'agotado'],
+  const verdicts: Record<Signal, [string, string, Pose]> = {
+    buy: ['Compra', 'ahora', 'look'],
+    wait_price: ['Aún', 'no', 'wait'],
+    wait_money: ['Mejor', 'espera', 'broke'],
+    wait_both: ['Mejor', 'espera', 'broke'],
+    learning: ['Aún es', 'pronto', 'learn'],
+    money_unknown: ['Saldo sin', 'confirmar', 'learn'],
+    sold_out: ['Está', 'agotado', 'sold'],
   }
   // Borde ondulado de sello de caucho.
   const scallop = 'M' + Array.from({ length: 16 }, (_, i) => {
@@ -23,6 +23,7 @@
     return (i ? '' : at(0, 49)) + 'Q' + at(i + .5, 59) + ' ' + at(i + 1, 49)
   }).join('') + 'Z'
   let signal = $derived(product.assessment.signal)
+  let [start, emphasis, pose] = $derived(verdicts[signal])
   let done = $derived(closed(product))
   let paid = $derived(product.status === 'bought' ? product.boughtPriceMinor : null)
   let price = $derived(paid ?? product.currentPriceMinor)
@@ -44,7 +45,7 @@
         {/if}
       </p>
     {:else}
-      <h2>{verdicts[signal][0]} <em>{verdicts[signal][1]}{#key signal}<svg viewBox="0 0 200 16" preserveAspectRatio="none" aria-hidden="true">
+      <h2>{start} <em>{emphasis}{#key signal}<svg viewBox="0 0 200 16" preserveAspectRatio="none" aria-hidden="true">
         <path d="M1 12Q74-5 195 4Q204 6 195 10Q112 5 5 16Q0 16 1 12Z" fill="var(--orange)"/>
       </svg>{/key}</em></h2>
       <p>{euroText(product.assessment.reason)}</p>
@@ -61,7 +62,7 @@
       <path stroke-width="9" d={product.status === 'bought' ? 'M42 61 55 74 80 47' : 'M46 46 74 74M74 46 46 74'}/>
     </svg>
   {:else}
-    <div class="mascot"><Lookout peek /></div>
+    <div class="mascot"><Lookout peek {pose} /></div>
   {/if}
   <div class="stub">
     <span>{paid !== null ? 'Pagaste' : done ? 'Último precio' : signal === 'sold_out' ? 'Último precio' : 'Precio actual'}</span>

@@ -1,5 +1,9 @@
+<script module lang="ts">
+  export type Pose = 'look' | 'wait' | 'broke' | 'learn' | 'sold' | 'rest'
+</script>
+
 <script lang="ts">
-  let { peek = false }: { peek?: boolean } = $props()
+  let { peek = false, pose = 'look' }: { peek?: boolean; pose?: Pose } = $props()
   const uid = $props.id()
   const ink = '#171f33'
   const blue = '#2c51df'
@@ -18,12 +22,34 @@
       <circle r="69" fill={blue}/>
       <circle r="56" fill={paper} stroke-width="4"/>
       <circle r="49" fill={ink} stroke="none"/>
-      <g class="shine" fill={paper} stroke="none">
+      <g class={{ shine: pose === 'look' }} fill={paper} stroke="none">
         <path d="M-38-11Q-29-37-4-38Q4-37 1-28Q-18-22-23-8Q-29 1-36-3Q-40-5-38-11Z"/>
         <circle cx="13" cy="-29" r="5.5"/>
       </g>
       <path d="M-1 39Q27 40 38 11Q39 34-1 39" stroke="#6186ff" stroke-width="3"/>
       <path d="M-58-11Q-56-34-33-49" stroke={paper} stroke-width="2.5"/>
+    </g>
+    <g id={uid + 'eye'}>
+      <ellipse rx="23" ry="31" fill={paper}/>
+      <g transform={pose === 'sold' ? 'translate(0 1)' : 'translate(-8 7)'} stroke="none">
+        <ellipse rx="12" ry="19" fill={ink}/>
+        <circle cx="-3" cy="-7" r="4.5" fill={paper}/>
+      </g>
+    </g>
+    <g id={uid + 'palm'} fill={paper}>
+      <path d="M-27-23Q-42-19-33-4Q-4 14 27-4Q35-14 23-22Z"/>
+      <path d="M-25-10C-27-33-58-34-72-67C-79-85-62-94-51-77C-60-97-41-105-30-86C-31-101-14-101-7-84Q4-63 19-59C13-92 43-95 43-75Q43-36 21-14Q1-3-25-10Z"/>
+      <path d="M-51-77Q-42-60-30-56M-30-86Q-24-69-12-64M19-59Q-3-63-7-43" stroke-width="3.5"/>
+    </g>
+    <g id={uid + 'grip'} fill={paper}>
+      <path d="M-27 4C-56 7-35 42-6 46Q15 48 9 30Z"/>
+      <path d="M-31 13C-42-10-25-37 5-38C28-40 33-20 15-14C36-16 39 5 21 9C36 17 24 37 2 36Q-24 34-31 13Z"/>
+      <path d="M15-14Q4-14-7-8M21 9Q9 6-2 12" stroke-width="3.5"/>
+    </g>
+    <g id={uid + 'fold'} fill={paper}>
+      <rect x="-3" y="-18" width="59" height="25" rx="12"/>
+      <path d="M8-11Q-2-29 0-62V-108C0-130 21-129 23-111L24-103C36-115 47-105 45-85L43-66C61-72 64-50 47-25L39-12Q22-6 8-11Z"/>
+      <path d="M24-103V-65M43-66Q34-62 30-45" stroke-width="3.5"/>
     </g>
     <g id={uid + 'shoe'}>
       <path d="M-26-50H23L19-9L-26-3Z" fill={paper}/>
@@ -61,54 +87,175 @@
     <use href={'#' + uid + 'shoe'} transform="translate(451 440) rotate(-10)"/>
   {/if}
 
-  <!-- Lazo de la etiqueta, brazo izquierdo y guante -->
-  <path d="M329 102C307 63 361 16 418 15C474 14 457 54 406 47C361 42 333 1 294 24C271 39 307 78 327 94"
-    stroke="currentColor" stroke-width="6"/>
-  <path d="M199 270Q69 340 78 224" stroke-width="24"/>
-  <g fill={paper}>
-    <path d="M65 241Q42 219 67 183Q79 169 99 177L121 200L93 248Z"/>
-    <path d="M66 227Q44 227 52 241Q64 259 94 259Q105 256 99 245Z"/>
-    <path d="M69 181Q91 168 115 189M60 199Q75 185 104 202" stroke-width="3"/>
-  </g>
+  {#snippet tag()}
+    <path d="M329 102C307 63 361 16 418 15C474 14 457 54 406 47C361 42 333 1 294 24C271 39 307 78 327 94"
+      stroke="currentColor" stroke-width="6"/>
+    <!-- Cara y canto de cartulina -->
+    <path fill={ink} d="M204 150 318 68Q339 52 359 70L460 160Q474 173 469 200L431 381Q427 403 400 399L183 360Q162 356 165 335Z"/>
+    <path fill={orange} d="M197 143 312 60Q332 46 350 62L451 152Q466 166 460 194L421 372Q417 394 393 390L178 351Q156 346 161 323Z"/>
+    <path fill={'url(#' + uid + 'dots)'} stroke="none" opacity=".58" d="M181 230 291 155 450 227 419 362 316 283 259 314 169 298Z"/>
+    <path d="M299 86 319 71Q332 62 343 73L367 94M174 313Q166 337 188 340L207 344" stroke="#ffc496" stroke-width="4"/>
+    <circle cx="329" cy="100" r="16" fill={paper}/>
+    <circle cx="329" cy="100" r="7" fill={ink} stroke="none"/>
+    <path d="M331 99Q349 87 364 62" stroke={ink} stroke-width="6"/>
+    {#if pose === 'look'}
+      <path d="M201 294Q222 341 270 320Q224 356 201 294Z" fill={ink}/>
+      <path d="M193 300 208 290M265 313 273 325" stroke-width="4"/>
+    {:else}
+      <g transform={pose === 'wait' ? 'translate(284 175) rotate(9)' : 'translate(316 191) rotate(9)'}>
+        {#if pose === 'rest'}
+          <path d="M-65 0Q-44 24-23 0M23 0Q44 24 65 0" stroke-width="8"/>
+        {:else}
+          <use href={'#' + uid + 'eye'} x="-44"/>
+          <use href={'#' + uid + 'eye'} x="44"/>
+        {/if}
+        {#if pose === 'wait'}
+          <path d="M-39 42Q-14 64 12 43Q-11 73-39 42Z" fill={ink}/>
+        {:else if pose === 'broke'}
+          <path d="M-64-39Q-44-35-31-50M29-50Q44-35 64-39" stroke-width="6"/>
+          <path d="M-15 72Q7 34 47 64Q9 48-15 72Z" fill={ink}/>
+        {:else if pose === 'sold'}
+          <path d="M-66-36Q-47-51-26-45M27-52Q46-39 65-42M-25 62Q-4 52 24 57" stroke-width="7"/>
+        {:else if pose === 'learn'}
+          <path d="M-62-44-33-38M26-38 55-46M-28 59Q-11 66 8 52" stroke-width="6"/>
+        {:else}
+          <path d="M-33 48Q-3 79 32 48Q-1 91-33 48Z" fill={ink}/>
+        {/if}
+      </g>
+    {/if}
+    <g transform="translate(335 336) rotate(10)" stroke-linecap="butt">
+      <path d="M0 0V30M9 0V30M23 0V30M34 0V30M51 0V30M59 0V30" stroke-width="3"/>
+      <path d="M16 0V30M42 0V30M68 0V30" stroke-width="6"/>
+    </g>
+  {/snippet}
 
-  <!-- Cara y canto de cartulina -->
-  <path fill={ink} d="M204 150 318 68Q339 52 359 70L460 160Q474 173 469 200L431 381Q427 403 400 399L183 360Q162 356 165 335Z"/>
-  <path fill={orange} d="M197 143 312 60Q332 46 350 62L451 152Q466 166 460 194L421 372Q417 394 393 390L178 351Q156 346 161 323Z"/>
-  <path fill={'url(#' + uid + 'dots)'} stroke="none" opacity=".58" d="M181 230 291 155 450 227 419 362 316 283 259 314 169 298Z"/>
-  <path d="M299 86 319 71Q332 62 343 73L367 94M174 313Q166 337 188 340L207 344" stroke="#ffc496" stroke-width="4"/>
-  <circle cx="329" cy="100" r="16" fill={paper}/>
-  <circle cx="329" cy="100" r="7" fill={ink} stroke="none"/>
-  <path d="M331 99Q349 87 364 62" stroke={ink} stroke-width="6"/>
-  <path d="M201 294Q222 341 270 320Q224 356 201 294Z" fill={ink}/>
-  <path d="M193 300 208 290M265 313 273 325" stroke-width="4"/>
-  <g transform="translate(335 336) rotate(10)" stroke-linecap="butt">
-    <path d="M0 0V30M9 0V30M23 0V30M34 0V30M51 0V30M59 0V30" stroke-width="3"/>
-    <path d="M16 0V30M42 0V30M68 0V30" stroke-width="6"/>
-  </g>
+  {#snippet binoculars()}
+    <g fill={paper}>
+      <path d="M437 210Q456 196 463 215Q463 249 436 261Q416 268 416 249Z"/>
+      <path d="M364 205C353 193 348 173 358 164C370 152 382 161 387 168Q407 146 426 174Q453 181 448 210Q445 238 416 248Q389 261 358 239Z"/>
+      <path d="M386 167Q397 177 398 194M425 174Q433 188 424 202M362 164Q375 165 380 178" stroke-width="3.5"/>
+    </g>
 
-  <!-- Brazo adelantado -->
-  <path d="M436 292C528 366 518 257 446 226" stroke-width="26"/>
-  <path d="M468 231Q490 244 497 270" stroke={paper} stroke-width="3"/>
-  <g fill={paper}>
-    <path d="M437 210Q456 196 463 215Q463 249 436 261Q416 268 416 249Z"/>
-    <path d="M364 205C353 193 348 173 358 164C370 152 382 161 387 168Q407 146 426 174Q453 181 448 210Q445 238 416 248Q389 261 358 239Z"/>
-    <path d="M386 167Q397 177 398 194M425 174Q433 188 424 202M362 164Q375 165 380 178" stroke-width="3.5"/>
-  </g>
+    <!-- Prismáticos -->
+    <path d="M177 153Q215 111 269 149L336 186L312 235L164 214Z" fill={blue}/>
+    <use href={'#' + uid + 'glass'} x="153" y="213"/>
+    <path d="M212 190Q240 177 258 201L252 236Q234 218 218 228Z" fill={blue}/>
+    <circle cx="236" cy="201" r="13" fill={ink}/>
+    <circle cx="233" cy="198" r="4" fill={paper} stroke="none"/>
+    <use href={'#' + uid + 'glass'} x="310" y="236"/>
+    <path d="M397 192Q393 165 370 165Q355 169 365 187Q380 206 365 217Q352 229 369 241Q395 260 423 232" fill={paper}/>
+    <path d="M390 218Q407 212 415 222" stroke-width="3"/>
+  {/snippet}
 
-  <!-- Prismáticos -->
-  <path d="M177 153Q215 111 269 149L336 186L312 235L164 214Z" fill={blue}/>
-  <use href={'#' + uid + 'glass'} x="153" y="213"/>
-  <path d="M212 190Q240 177 258 201L252 236Q234 218 218 228Z" fill={blue}/>
-  <circle cx="236" cy="201" r="13" fill={ink}/>
-  <circle cx="233" cy="198" r="4" fill={paper} stroke="none"/>
-  <use href={'#' + uid + 'glass'} x="310" y="236"/>
-  <path d="M397 192Q393 165 370 165Q355 169 365 187Q380 206 365 217Q352 229 369 241Q395 260 423 232" fill={paper}/>
-  <path d="M390 218Q407 212 415 222" stroke-width="3"/>
+  {#if pose === 'look'}
+    <path d="M199 270Q69 340 78 224" stroke-width="24"/>
+    <g fill={paper}>
+      <path d="M65 241Q42 219 67 183Q79 169 99 177L121 200L93 248Z"/>
+      <path d="M66 227Q44 227 52 241Q64 259 94 259Q105 256 99 245Z"/>
+      <path d="M69 181Q91 168 115 189M60 199Q75 185 104 202" stroke-width="3"/>
+    </g>
+    {@render tag()}
+    <!-- Brazo adelantado -->
+    <path d="M436 292C528 366 518 257 446 226" stroke-width="26"/>
+    <path d="M468 231Q490 244 497 270" stroke={paper} stroke-width="3"/>
+    {@render binoculars()}
+  {:else if pose === 'wait'}
+    <path d="M194 280Q154 351 132 301L98 140" stroke-width="24"/>
+    {@render tag()}
+    <path d="M438 258C528 278 507 359 420 300" stroke-width="26"/>
+    <path d="M466 271Q491 284 490 304" stroke={paper} stroke-width="3"/>
+    <g transform="translate(125 183) rotate(-8) scale(.63)" stroke-width="8">
+      {@render binoculars()}
+    </g>
+    <g transform="translate(117 227) rotate(-12)">
+      <g fill={paper}>
+        <rect x="-32" y="-99" width="64" height="23" rx="11"/>
+        <path d="M-27-91C-48-102-59-136-44-147Q-40-166-20-161Q-5-178 12-161C34-171 52-140 43-122Q44-99 22-91Q5-83-27-91Z"/>
+        <path d="M-20-161-22-139M12-161 11-140" stroke-width="3.5"/>
+        <path d="M-42-112C-52-147-23-144 2-133C17-126 11-110-4-111L-17-114"/>
+      </g>
+      <rect x="-22" y="-78" width="44" height="157" rx="7" fill={blue}/>
+      <rect x="57" y="-11" width="18" height="22" rx="5" fill={orange}/>
+      <circle cy="4" r="63" fill={ink}/>
+      <circle r="63" fill={blue}/>
+      <circle r="52" fill={paper}/>
+      <path d="M0-42V-36M42 0H36M0 42V36M-42 0H-36"/>
+      <path d="M-18-19 0 0 29-19" stroke-width="9"/>
+      <circle r="7" fill={orange} stroke-width="4"/>
+    </g>
+  {:else if pose === 'broke'}
+    <path d="M186 272Q83 366 54 277" stroke-width="24"/>
+    {@render tag()}
+    <path d="M437 281C549 359 331 350 250 251" stroke-width="26"/>
+    <path d="M465 307Q475 327 429 328" stroke={paper} stroke-width="3"/>
+    <g transform="translate(147 213) rotate(-8)">
+      <path d="M-77 0C-75 47-146 78-79 113Q-54 125 0 124Q54 125 79 113C146 78 75 47 77 0Z" fill={blue}/>
+      <path d="M-50 52Q-94 95-57 105M57 105Q94 95 50 52" stroke="#95b5ff" stroke-width="4"/>
+      <ellipse rx="83" ry="52" fill={paper}/>
+      <ellipse rx="72" ry="41" fill={ink}/>
+      <path d="M-55-6Q-39-33 17-29" stroke="#6186ff" stroke-width="4"/>
+      <path d="M-14-47V-67M14 48V32" stroke-width="10"/>
+      <circle cx="-14" cy="-70" r="15" fill={orange}/>
+      <circle cx="14" cy="27" r="15" fill={orange}/>
+      <path d="M-21-73-18-77M7 24 10 20" stroke={paper} stroke-width="4"/>
+      <use href={'#' + uid + 'grip'} x="-83" y="19"/>
+      <use href={'#' + uid + 'grip'} transform="translate(83 19) scale(-1 1)"/>
+    </g>
+  {:else if pose === 'sold'}
+    <path d="M173 234C116 330 87 292 98 158" stroke-width="24"/>
+    <path d="M92 181Q84 273 111 282" stroke={paper} stroke-width="3"/>
+    <g transform="translate(-44 0)">
+      {@render tag()}
+    </g>
+    <path d="M391 233C454 328 476 257 447 145" stroke-width="26"/>
+    <path d="M456 169Q478 241 454 265" stroke={paper} stroke-width="3"/>
+    <use href={'#' + uid + 'palm'} x="98" y="163"/>
+    <use href={'#' + uid + 'palm'} transform="translate(447 150) scale(-1 1)"/>
+  {:else if pose === 'learn'}
+    <path d="M187 276C94 347 21 315 76 216" stroke-width="24"/>
+    {@render tag()}
+    <path d="M437 287C535 351 354 342 254 299" stroke-width="26"/>
+    <path d="M455 307Q479 325 432 329" stroke={paper} stroke-width="3"/>
+    <g transform="translate(152 232) rotate(-8)">
+      <rect x="-80" y="-89" width="166" height="188" rx="14" fill={blue}/>
+      <rect x="-80" y="-94" width="156" height="181" rx="12" fill={paper}/>
+      <path d="M-51-105V-80M-17-105V-80M17-105V-80M51-105V-80" stroke-width="10"/>
+      <path d="M-52-46H50M-52-11H50M-52 34H22" stroke={blue} stroke-width="6"/>
+      <use href={'#' + uid + 'grip'} transform="translate(78 54) scale(-1 1)"/>
+    </g>
+    <g fill={paper}>
+      <path d="M62 197Q39 202 49 220Q64 238 92 237Q107 229 94 211Z"/>
+      <path d="M57 208C34 180 53 141 99 145Q111 147 119 155C132 118 159 131 150 163Q139 204 114 218Q87 230 57 208Z"/>
+    </g>
+    <g transform="translate(179 263) rotate(-30)">
+      <rect x="-17" y="-258" width="34" height="48" rx="12" fill={orange}/>
+      <path d="M-17-222H17V-42L0 0-17-42Z" fill={blue}/>
+      <path d="M-7-209V-148" stroke="#95b5ff" stroke-width="4"/>
+      <rect x="-19" y="-234" width="38" height="16" rx="3" fill={paper}/>
+      <path d="M-17-42Q0-53 17-42L0 0Z" fill="#ffc496"/>
+      <path d="M-6-15H6L0 0Z" fill={ink}/>
+    </g>
+    <g fill={paper}>
+      <path d="M77 151C98 139 137 140 140 158Q141 171 125 172C150 168 160 193 136 196C153 209 132 228 105 221L91 216"/>
+      <path d="M125 172Q107 169 94 175M136 196Q117 192 106 199" stroke-width="3.5"/>
+    </g>
+  {:else if pose === 'rest'}
+    <path d="M200 292C109 366 21 319 104 280" stroke-width="24"/>
+    <g transform="translate(6 50) rotate(-35 300 260)">
+      {@render tag()}
+    </g>
+    <path d="M422 261C537 297 442 367 158 316" stroke-width="26"/>
+    <path d="M452 276Q484 303 441 317" stroke={paper} stroke-width="3"/>
+    <g transform="translate(123 301) rotate(36)">
+      <use href={'#' + uid + 'fold'} transform="scale(-1 1)"/>
+      <use href={'#' + uid + 'fold'}/>
+    </g>
+  {/if}
 </svg>
 
 <style>
   svg { display: block; width: 100%; }
-  .shine { transform-origin: center; transform-box: fill-box; animation: focus-lens 1.15s ease-out both; }
+  .shine { transform-origin: center; transform-box: fill-box; animation: focus-lens .46s ease-out both; }
   @keyframes focus-lens {
     0%, 45% { transform: translate(10px, 11px) scale(.8); }
     80% { transform: translate(-2px, -2px); }

@@ -53,7 +53,7 @@
   {:else if radar.alertLoading}
     <p class="loading" role="status">Cargando avisos…</p>
   {:else if !radar.alertError}
-    <div class="empty"><div class="mascot"><Lookout peek /></div><h2>Aún no hay avisos</h2><p>Aquí te avisaremos cuando sea buen momento para comprar.</p></div>
+    <div class="empty"><div class="mascot"><Lookout peek pose="rest" /></div><h2>Aún no hay avisos</h2><p>Aquí te avisaremos cuando sea buen momento para comprar.</p></div>
   {/if}
 </div>
 
