@@ -140,7 +140,7 @@
           {/if}
         {:else}
           <dl>
-            <div><dt>Disponible</dt><dd>{money(a.availableMinor)}</dd></div>
+            <div><dt>Disponible</dt><dd class="display">{money(a.availableMinor)}</dd></div>
             {#if product.reserveMinor}<div><dt>Reservado aparte</dt><dd>{money(product.reserveMinor)}</dd></div>{/if}
             {#if a.missingMinor !== null && a.missingMinor > 0}
               <div><dt>Te faltan</dt><dd>{money(a.missingMinor)}</dd></div>
@@ -218,14 +218,14 @@
   .when { display: inline-block; }
   .when::first-letter { text-transform: uppercase; }
   .notes {
-    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(30px, 6vw, 88px);
-    border-top: 1.5px solid var(--ink); margin-top: 30px; padding-top: 34px;
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px clamp(30px, 6vw, 88px);
+    border-top: 1px solid var(--line); margin-top: 24px; padding-top: 28px;
   }
-  .notes section { display: grid; grid-template-columns: clamp(50px, 5vw, 72px) 1fr; align-content: start; column-gap: clamp(12px, 1.5vw, 24px); }
+  .notes section { display: grid; grid-template-columns: clamp(42px, 4vw, 56px) 1fr; align-content: start; column-gap: clamp(12px, 1.5vw, 24px); }
   .notes section > * { grid-column: 2; }
   .notes .picture { grid-area: 1 / 1 / span 2; margin-top: -6px; }
   .picture svg { display: block; width: 100%; }
-  .notes h2 { font-size: 1.55rem; margin-bottom: 10px; }
+  .notes h2 { font-size: clamp(1.25rem, 1.8vw, 1.45rem); margin-bottom: 6px; }
   .notes .hint { margin-top: 8px; }
   .notes .link { margin-top: 8px; justify-self: start; }
   .issue { align-items: flex-start; color: var(--rust); margin-top: 10px; }
@@ -233,7 +233,7 @@
   dl > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; padding-block: 3px; align-items: baseline; }
   dt { color: var(--muted); }
   dd { text-align: right; font-weight: 680; font-variant-numeric: tabular-nums; }
-  dl div:first-child dd { font: 720 1.6rem/1.15 var(--display); color: var(--blue); }
+  dd.display { font-size: 1.3rem; font-weight: 720; color: var(--blue); }
   footer { margin-top: 30px; }
   @media (max-width: 760px) {
     .tools { margin-bottom: 8px; }

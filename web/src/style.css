@@ -108,8 +108,8 @@ h1, h2, h3, .display {
   letter-spacing: .012em;
   font-kerning: normal;
   font-variation-settings: "opsz" 32;
-  text-wrap: pretty;
 }
+h1, h2, h3 { text-wrap: balance; }
 h1 { font-size: clamp(2.4rem, 5vw, 4.25rem); }
 h2 { font-size: clamp(1.7rem, 3.25vw, 2.45rem); }
 h3 { font-size: clamp(1.3rem, 2.1vw, 1.58rem); }

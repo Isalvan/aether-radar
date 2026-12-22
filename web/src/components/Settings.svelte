@@ -1,11 +1,11 @@
 <script lang="ts">
   import LogOut from '@lucide/svelte/icons/log-out'
-  import PiggyBank from '@lucide/svelte/icons/piggy-bank'
   import type { Radar } from '../lib/radar.svelte.ts'
   import { message } from '../lib/api.ts'
   import { date } from '../lib/products.ts'
   import { euroText, money } from '../lib/money.ts'
   import Dialog from './Dialog.svelte'
+  import Pig from './Pig.svelte'
   import ThemeToggle from './ThemeToggle.svelte'
 
   let { radar, logout }: { radar: Radar, logout: () => void } = $props()
@@ -42,11 +42,11 @@
 <div class="narrow">
   <h1>Ajustes</h1>
   <section class="block">
-    <h2><PiggyBank />Flowt</h2>
+    <h2><span class="pig"><Pig /></span>Flowt</h2>
     <p>El radar solo consulta el saldo de tus huchas. No puede mover dinero.</p>
     {#if status}<p class="feedback" role="status">{status}</p>{/if}
     {#if radar.me.demo}
-      <p class="hint" style:margin-top="8px">Las huchas de la demo son ficticias. Entra con tu token personal para conectar tu cuenta de Flowt.</p>
+      <p class="hint">Las huchas de la demo son ficticias. Entra con tu token personal para conectar tu cuenta de Flowt.</p>
     {/if}
     {#if radar.me.flowtConnected}
       {#if radar.walletError}
@@ -78,11 +78,11 @@
       </form>
     {/if}
   </section>
-  <section>
+  <section class="preference">
     <h2>Apariencia</h2>
     <ThemeToggle full />
   </section>
-  <section>
+  <section class="preference">
     <h2>Sesión</h2>
     <p>{euroText(radar.me.name)}</p>
     {#if radar.me.expiresAt}<p class="hint">Caduca el {date(radar.me.expiresAt, 'time')}.</p>{/if}
@@ -105,12 +105,19 @@
 
 <style>
   .narrow { margin-inline: auto; }
-  section { border-top: 1.5px solid var(--ink); padding-block: 30px 38px; display: grid; gap: 16px; }
-  h2 { display: flex; align-items: center; gap: 12px; font-size: 1.9rem; }
-  h2 :global(svg), .feedback { color: var(--blue); }
+  section { border-top: 1.5px solid var(--ink); padding-block: clamp(22px, 3vw, 30px); display: grid; gap: 12px; }
+  section:last-child { padding-bottom: 0; }
+  h2 { display: flex; align-items: center; gap: 10px; font-size: clamp(1.5rem, 2.4vw, 1.8rem); }
+  .pig { flex: none; width: 1.75em; }
+  .feedback { color: var(--blue); }
   form { margin-top: 12px; }
   button { justify-self: start; }
-  dl { margin-bottom: 6px; }
-  dl > div { display: flex; justify-content: space-between; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--line); }
-  dd { text-align: right; font-weight: 720; }
+  dl > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; padding-block: 11px; }
+  dl > div + div { border-top: 1px solid var(--line); }
+  dd { margin-left: auto; text-align: right; font-weight: 720; }
+  @media (min-width: 560px) {
+    .preference { grid-template-columns: 1fr auto; align-items: center; }
+    .preference p { grid-column: 1 / -1; }
+    .preference button { grid-area: 1 / 2; }
+  }
 </style>

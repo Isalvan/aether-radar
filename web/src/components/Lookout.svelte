@@ -184,22 +184,28 @@
       <circle r="7" fill={orange} stroke-width="4"/>
     </g>
   {:else if pose === 'broke'}
-    <path d="M186 272Q83 366 54 277" stroke-width="24"/>
+    <path d="M183 275Q75 358 48 275" stroke-width="24"/>
     {@render tag()}
-    <path d="M437 281C549 359 331 350 250 251" stroke-width="26"/>
+    <path d="M437 281C549 359 331 350 250 258" stroke-width="26"/>
     <path d="M465 307Q475 327 429 328" stroke={paper} stroke-width="3"/>
-    <g transform="translate(147 213) rotate(-8)">
-      <path d="M-77 0C-75 47-146 78-79 113Q-54 125 0 124Q54 125 79 113C146 78 75 47 77 0Z" fill={blue}/>
-      <path d="M-50 52Q-94 95-57 105M57 105Q94 95 50 52" stroke="#95b5ff" stroke-width="4"/>
-      <ellipse rx="83" ry="52" fill={paper}/>
-      <ellipse rx="72" ry="41" fill={ink}/>
-      <path d="M-55-6Q-39-33 17-29" stroke="#6186ff" stroke-width="4"/>
-      <path d="M-14-47V-67M14 48V32" stroke-width="10"/>
-      <circle cx="-14" cy="-70" r="15" fill={orange}/>
-      <circle cx="14" cy="27" r="15" fill={orange}/>
-      <path d="M-21-73-18-77M7 24 10 20" stroke={paper} stroke-width="4"/>
-      <use href={'#' + uid + 'grip'} x="-83" y="19"/>
-      <use href={'#' + uid + 'grip'} transform="translate(83 19) scale(-1 1)"/>
+    <g transform="translate(139 242) rotate(-8)">
+      <path d="M-89-39Q-90-58-73-62L55-112Q74-120 75-103L80 50H-89Z" fill={blue}/>
+      <path d="M-81-36Q-82-48-68-53L65-102 75 54H-81Z" fill={ink}/>
+      <path d="M-69-41-30-56M17-74 45-85" stroke="#95b5ff" stroke-width="4"/>
+      <path d="M-6-40-10-52" stroke={paper} stroke-width="6"/>
+      <path d="M69-107 39-55 86-25Z" fill={paper}/>
+      <path d="M-89-39Q-88-28-72-28H80Q94-28 94-13V67Q94 84 78 84H-66Q-89 84-89 62Z" fill={blue}/>
+      <path d="M-62-15H76M76 71H-62" stroke="#95b5ff" stroke-width="4" stroke-dasharray="9 10"/>
+      <path d="M96 4H29C-3 4-3 50 29 50H96Z" fill={orange}/>
+      <circle cx="30" cy="27" r="10" fill={paper}/>
+      <use href={'#' + uid + 'grip'} x="-83" y="12"/>
+      <use href={'#' + uid + 'grip'} transform="translate(95 30) scale(-1 1)"/>
+    </g>
+    <path d="M111 148C103 115 174 126 163 82Q158 60 134 63" stroke="currentColor" stroke-dasharray="10 15" stroke-width="6"/>
+    <g transform="translate(77 66) rotate(-31)">
+      <path d="M0-12Q-3-32-14-32M0-12Q3-32 14-32" stroke="currentColor"/>
+      <path d="M0-4C-47-72-68 1-32 5Q-39 32 0 16Q39 32 32 5C68 1 47-72 0-4Z" fill={paper} stroke-width="6"/>
+      <ellipse rx="7" ry="17" fill={ink}/>
     </g>
   {:else if pose === 'sold'}
     <path d="M173 234C116 330 87 292 98 158" stroke-width="24"/>

@@ -38,7 +38,7 @@
 {#if archive}
   <h1>Cerrados</h1>
   {#if all.length}
-    <p class="savings">Te has ahorrado <strong class="display">{money(groups.saved)}</strong> al descartar.</p>
+    <p class="savings">Te has ahorrado <strong class="display price">{money(groups.saved)}</strong> al descartar.</p>
     <p class="hint">Sumamos el último precio conocido de cada producto descartado.</p>
   {:else}
     <div class="empty">
@@ -184,10 +184,16 @@
     .ticket:hover .go { transform: translateX(4px); }
   }
   .block span { font-size: .65em; color: var(--muted); margin-left: 5px; font-weight: 530; }
-  .savings { margin: 24px 0 4px; font-size: clamp(1.18rem, 2vw, 1.45rem); }
-  .savings strong { color: var(--blue); font-size: 1.36em; }
+  .savings { margin: 24px 0 10px; font-size: clamp(1.18rem, 2vw, 1.45rem); text-wrap: balance; }
+  .savings strong { display: inline-block; max-width: 100%; position: relative; color: var(--blue); font-size: 1.42em; }
+  .savings strong::after {
+    content: ''; position: absolute; inset: 100% 0 auto; height: .28em;
+    border-top: .14em solid var(--orange); border-radius: 50%; transform: rotate(-4deg);
+  }
+  .savings + .hint { text-wrap: balance; }
   .lines { border-top: 1.5px solid var(--ink); margin-top: 18px; }
-  .lines.archive { margin-top: 38px; }
+  .lines.archive { margin-top: clamp(26px, 3vw, 38px); }
+  .archive .signal { color: var(--muted); }
   .line {
     display: grid; grid-template-columns: 1fr 205px minmax(126px, 15%) 24px;
     gap: clamp(12px, 2vw, 30px); align-items: center;
@@ -221,15 +227,16 @@
     .stub::before, .stub::after { left: auto; top: -13px; }
     .stub::before { left: -12px; }
     .stub::after { right: -12px; }
-    .line {
-      grid-template-columns: 1fr min(35vw, 150px) 16px;
-      grid-template-areas: 'signal price arrow' 'summary summary summary';
-      gap: 10px 8px; align-items: center; padding-block: 20px;
-    }
-    .line .price { grid-area: price; max-width: 35vw; font-size: 1.37rem; }
-    .summary { grid-area: summary; }
-    .signal { grid-area: signal; font-size: .91rem; }
-    .line > :global(svg) { grid-area: arrow; width: 16px; }
-    .summary p { font-size: .965rem; }
+    .line { display: flex; flex-wrap: wrap; gap: 7px 8px; padding-block: 18px; container-type: inline-size; }
+    .summary { display: contents; }
+    .summary h3 { flex: 1; }
+    .line .price { container-type: normal; flex: none; font-size: 1.3rem; }
+    .line .number { font-size: min(1em, calc(60cqi / var(--chars))); }
+    .line > :global(svg) { width: 16px; }
+    .summary p { order: 1; flex: 1 0 100%; margin: 0; font-size: .965rem; }
+    .signal { order: 2; font-size: .91rem; margin-right: 8px; }
+    .summary :global(.warnings) { order: 3; margin-top: 0; }
+    .archive .line { display: grid; grid-template-columns: 1fr auto 16px; }
+    .archive .signal { justify-self: end; margin-right: 0; }
   }
 </style>
