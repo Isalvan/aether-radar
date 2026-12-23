@@ -228,9 +228,18 @@ test('AETHER-ACCESO-1: una cuenta de Aether entra sin darse de alta en Radar', a
 
 test('AETHER-ACCESO-3 y AETHER-ACCESO-2: al quitar el acceso con Radar abierto se corta, y al devolverlo está todo', async ({ page }) => {
   const usuario = await nuevoUsuario()
+  const enVuelo = new Set<Request>()
+  page.on('request', peticion => { if (new URL(peticion.url()).pathname.startsWith('/api/')) enVuelo.add(peticion) })
+  page.on('requestfinished', peticion => enVuelo.delete(peticion))
+  page.on('requestfailed', peticion => enVuelo.delete(peticion))
   await abrirConSesion(page, usuario)
+  // La ficha pide su historial al abrirse, ya con el nombre en pantalla.
+  const historial = page.waitForResponse(respuesta => new URL(respuesta.url()).pathname.endsWith('/prices'))
   await anadirAMano(page, 'Silla de roble', '90')
   const pantalla = new URL(page.url()).hash
+  // Lo que la web pide sola tiene que haber acabado: si llega sin acceso, corta antes del intento de guardar.
+  await historial
+  await expect.poll(() => enVuelo.size).toBe(0)
 
   await pruebas({ usuario: { id: usuario.id, apps: ['flowt'] } })
   // Lo más que Radar puede recordar un acceso.
