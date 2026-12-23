@@ -18,7 +18,7 @@ x-app: &app
     db: { condition: service_healthy }
 
 services:
-  app:
+  radar:
     <<: *app
     build: .
     ports: ['127.0.0.1:${RADAR_PORT:-8080}:8080']
