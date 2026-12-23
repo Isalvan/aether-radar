@@ -294,6 +294,28 @@ final class AetherLoginTest extends AetherCase
         self::assertSame([32000], array_column($this->api('GET', '/wallets'), 'balanceMinor'));
     }
 
+    public function testAETHER_CONEXIONES_1_SiSePierdeFlowtSeDesconectaYAlRecuperarloVuelveSolo(): void
+    {
+        $this->aether->tokensLast('+20 days');
+        $this->open(self::ANA);
+        self::assertSame([32000], array_column($this->api('GET', '/wallets'), 'balanceMinor'));
+
+        $this->aether->revoke(self::ANA, 'flowt');
+        $this->forgetCache();
+        $flowt = \count($this->aether->flowtCalls());
+        self::assertFalse($this->api('GET', '/me')['flowtConnected']);
+        self::assertSame([], $this->api('GET', '/wallets'));
+        self::assertResponseIsSuccessful();
+        self::assertCount($flowt, $this->aether->flowtCalls(), 'Sin token guardado no hay con qué llamar a Flowt.');
+        self::assertNull($this->db()->fetchOne('SELECT flowt_token FROM account'));
+        self::assertSame('ready', $this->api('POST', '/products', self::CHAIR)['status']);
+
+        $this->aether->grant(self::ANA, 'flowt');
+        $this->forgetCache();
+        self::assertTrue($this->api('GET', '/me')['flowtConnected']);
+        self::assertSame([32000], array_column($this->api('GET', '/wallets'), 'balanceMinor'));
+    }
+
     public function testAETHER_CONEXIONES_1_SiFlowtNoRespondeSeEntraIgualYNoSeCambiaLaConexion(): void
     {
         $this->aether->failFlowt();
