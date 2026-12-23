@@ -64,11 +64,11 @@ jobs:
           POSTGRES_PASSWORD: ci
         run: |
           docker compose up -d --no-build --wait db
-          docker compose run --rm app php bin/console doctrine:migrations:migrate -n
+          docker compose run --rm radar php bin/console doctrine:migrations:migrate -n
           docker compose up -d --no-build --wait --wait-timeout 90 || { docker compose logs; exit 1; }
           curl -fsS http://localhost:8080/healthz
           curl -fsS http://localhost:8080/ | grep -q 'Aether Radar'
-          token=$(docker compose exec -T app php bin/console radar:account CI 2>/dev/null | grep -oE 'radar_[A-Za-z0-9_-]+')
+          token=$(docker compose exec -T radar php bin/console radar:account CI 2>/dev/null | grep -oE 'radar_[A-Za-z0-9_-]+')
           curl -fsS -H 'Accept: application/json' -H "Authorization: Bearer $token" http://localhost:8080/api/me | jq -e '.name == "CI"'
           docker compose ps
       - uses: actions/setup-node@v7
@@ -83,7 +83,7 @@ jobs:
           echo '127.0.0.1 radar.aether.test api.aether.test hub.aether.test' | sudo tee -a /etc/hosts
           docker compose up -d --no-build --wait --wait-timeout 90
           cd e2e && npm ci && npx playwright install --with-deps chromium
-          npx playwright test || { docker compose --project-directory .. logs app; exit 1; }
+          npx playwright test || { docker compose --project-directory .. logs radar; exit 1; }
       - name: Ensayar la instalación, una copia y su restauración
         env:
           APP_SECRET: solo-para-el-ci-solo-para-el-ci-00
@@ -100,16 +100,19 @@ jobs:
           export BACKUP_AGE_RECIPIENT=$(grep -oE 'age1[a-z0-9]+' clave.txt)
           sql() { docker compose exec -T db psql -U radar -tAc "$1"; }
           docker compose up -d --no-build --wait db
-          docker compose run --rm app php bin/console doctrine:migrations:migrate -n
+          docker compose run --rm radar php bin/console doctrine:migrations:migrate -n
           docker compose up -d --no-build --wait --wait-timeout 120 || { docker compose logs; exit 1; }
+          # En la red de Aether solo puede llamarse «radar» (o como su contenedor), o respondería por otra aplicación.
+          docker network inspect aether_edge --format '{{range $id, $c := .Containers}}{{$id}} {{end}}' | xargs docker inspect \
+            | jq -e '[.[] | .NetworkSettings.Networks.aether_edge.Aliases[]] - ["radar", "radar-prod-radar-1"] | map(select(test("^[0-9a-f]{12}$") | not)) == []'
           docker run --rm --network aether_edge --entrypoint wget "$RADAR_BACKUP_IMAGE" -qO- http://radar:8080/api/config | jq -e '.authMode == "aether"'
-          test -z "$(docker compose ps app --format '{{range .Publishers}}{{.PublishedPort}}{{end}}' | tr -d 0)"
+          test -z "$(docker compose ps radar --format '{{range .Publishers}}{{.PublishedPort}}{{end}}' | tr -d 0)"
           sql "INSERT INTO account (id, name, created_at) VALUES (gen_random_uuid(), 'Copia', now())"
           sleep 1
           docker compose exec -T backup copiar
           copia=$(docker compose exec -T backup ls /copias | grep dump | tail -1)
           sql "DELETE FROM account"
-          docker compose stop app worker
+          docker compose stop radar worker
           docker compose run --rm -v "$PWD/clave.txt:/clave:ro" restore "$copia"
           test "$(sql "SELECT name FROM account")" = Copia
           docker compose down -v

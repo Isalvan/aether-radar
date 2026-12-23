@@ -50,9 +50,9 @@ Tres decisiones de seguridad:
 cp .env.example .env   # rellena APP_SECRET y POSTGRES_PASSWORD
 docker compose build
 docker compose up -d db
-docker compose run --rm app php bin/console doctrine:migrations:migrate -n
+docker compose run --rm radar php bin/console doctrine:migrations:migrate -n
 docker compose up -d
-docker compose exec app php bin/console radar:account "Tu nombre"
+docker compose exec radar php bin/console radar:account "Tu nombre"
 ```
 
 Así se entra con un token propio (`AUTH_MODE=token`). Con `AUTH_MODE=aether` se entra con la sesión de Aether: Radar le pregunta de quién es la cookie y si esa cuenta tiene acceso, en cada petición y antes de mirar precios por su cuenta. La demo funciona entera en el navegador.

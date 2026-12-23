@@ -1,6 +1,6 @@
 #!/bin/bash
 # Deja la base de datos como en la copia indicada.
-# Necesita la clave privada en /clave y que app y worker estén parados.
+# Necesita la clave privada en /clave y que radar y worker estén parados.
 set -euo pipefail
 
 dump="/copias/$(basename "${1:?Uso: restaurar radar-<fecha>.dump.age}")"
@@ -8,7 +8,7 @@ dump="/copias/$(basename "${1:?Uso: restaurar radar-<fecha>.dump.age}")"
 [[ -f /clave ]] || { echo "Falta la clave privada: -v /ruta/clave.txt:/clave:ro" >&2; exit 1; }
 
 others="$(psql -tAc "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND pid <> pg_backend_pid()")"
-[[ "$others" == 0 ]] || { echo "La base de datos está en uso. Para antes app y worker." >&2; exit 1; }
+[[ "$others" == 0 ]] || { echo "La base de datos está en uso. Para antes radar y worker." >&2; exit 1; }
 
 # Se descifra y se lee entera antes de tocar nada.
 work="$(mktemp -d)"

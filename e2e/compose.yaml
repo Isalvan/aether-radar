@@ -9,5 +9,5 @@ x-aether: &aether
   extra_hosts: ['api.aether.test:host-gateway']
 
 services:
-  app: *aether
+  radar: *aether
   worker: *aether

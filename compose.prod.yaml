@@ -6,14 +6,15 @@ x-hard: &hard
     options: { max-size: 10m, max-file: '3' }
 
 services:
-  app:
+  radar:
     <<: *hard
     # Sin puertos: solo se llega a través del Caddy de Aether, que la ve como «radar:8080».
+    # El nombre del servicio también vale en su red: uno repetido, como «app», le quitaría las peticiones a otra aplicación.
     ports: !reset []
     networks:
       default:
       data:
-      edge: { aliases: [radar] }
+      edge:
     cap_drop: [ALL]
     # El binario de FrankenPHP la lleva puesta y sin ella no arranca.
     cap_add: [NET_BIND_SERVICE]

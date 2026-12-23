@@ -30,7 +30,7 @@ Rellena lo que está vacío y pon en las dos imágenes la versión que dice el f
 ```bash
 docker load -i aether-radar.tar.gz
 docker compose up -d --no-build --wait db
-docker compose run --rm app php bin/console doctrine:migrations:migrate -n
+docker compose run --rm radar php bin/console doctrine:migrations:migrate -n
 docker compose up -d --no-build --wait
 docker compose logs backup           # «Copia radar-….dump.age…»
 ```
@@ -72,7 +72,7 @@ Hay que reiniciar Caddy, que corta unos segundos todas las webs.
 docker compose exec backup copiar
 docker load -i aether-radar.tar.gz
 nano .env                            # la versión nueva en las dos imágenes
-docker compose run --rm app php bin/console doctrine:migrations:migrate -n
+docker compose run --rm radar php bin/console doctrine:migrations:migrate -n
 docker compose up -d --no-build --wait
 ```
 
@@ -86,7 +86,7 @@ Para restaurar hace falta la clave privada en un fichero, solo mientras dura:
 
 ```bash
 docker compose exec backup ls /copias
-docker compose stop app worker
+docker compose stop radar worker
 docker compose run --rm -v /ruta/clave.txt:/clave:ro restore radar-FECHA.dump.age
 docker compose up -d --no-build --wait
 rm /ruta/clave.txt
