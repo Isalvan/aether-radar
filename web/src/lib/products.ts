@@ -11,7 +11,7 @@ export const labels: Record<Signal, string> = {
   sold_out: 'Agotado',
 }
 
-export function closed(product: Product) {
+export function closed(product: Pick<Product, 'status'>) {
   return product.status === 'bought' || product.status === 'discarded'
 }
 

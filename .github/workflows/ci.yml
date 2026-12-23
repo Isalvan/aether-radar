@@ -68,8 +68,22 @@ jobs:
           docker compose up -d --no-build --wait --wait-timeout 90 || { docker compose logs; exit 1; }
           curl -fsS http://localhost:8080/healthz
           curl -fsS http://localhost:8080/ | grep -q 'Aether Radar'
-          curl -fsS -X POST -H 'Accept: application/json' http://localhost:8080/api/demo | jq -e '.demo'
+          token=$(docker compose exec -T app php bin/console radar:account CI 2>/dev/null | grep -oE 'radar_[A-Za-z0-9_-]+')
+          curl -fsS -H 'Accept: application/json' -H "Authorization: Bearer $token" http://localhost:8080/api/me | jq -e '.name == "CI"'
           docker compose ps
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm, cache-dependency-path: e2e/package-lock.json }
+      - name: Recorrer el login en un navegador
+        env:
+          RADAR_IMAGE: aether-radar:${{ github.sha }}
+          APP_SECRET: solo-para-el-ci-solo-para-el-ci-00
+          POSTGRES_PASSWORD: ci
+          COMPOSE_FILE: ${{ github.workspace }}/compose.yaml:${{ github.workspace }}/e2e/compose.yaml
+        run: |
+          echo '127.0.0.1 radar.aether.test api.aether.test hub.aether.test' | sudo tee -a /etc/hosts
+          docker compose up -d --no-build --wait --wait-timeout 90
+          cd e2e && npm ci && npx playwright install --with-deps chromium
+          npx playwright test || { docker compose --project-directory .. logs app; exit 1; }
       - name: Empaquetarla
         if: github.ref == 'refs/heads/main'
         run: docker save aether-radar:${{ github.sha }} | gzip > aether-radar.tar.gz

@@ -92,7 +92,7 @@
     {:else if radar.walletError}
       <div class="notice">{radar.walletError} <button type="button" class="link" disabled={pending} onclick={() => radar.loadWallets()}>Reintentar</button></div>
     {:else if !radar.me.flowtConnected}
-      <p class="hint">Conecta Flowt en Ajustes para elegir una hucha.</p>
+      <p class="hint">{radar.connection ? 'Conecta Flowt en Ajustes para elegir una hucha.' : 'Flowt no está conectado. Puedes guardar sin hucha.'}</p>
     {:else if !radar.wallets.length}
       <p class="hint">No tienes huchas en Flowt. Puedes guardar sin hucha.</p>
     {/if}

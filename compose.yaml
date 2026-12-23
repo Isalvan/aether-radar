@@ -8,6 +8,9 @@ x-app: &app
   environment:
     APP_SECRET: ${APP_SECRET:?falta APP_SECRET}
     DATABASE_URL: postgresql://radar:${POSTGRES_PASSWORD:?falta POSTGRES_PASSWORD}@db:5432/radar?serverVersion=17&charset=utf8
+    AUTH_MODE: ${AUTH_MODE:-token}
+    AETHER_API_URL: ${AETHER_API_URL:-https://api.aetherhub.es}
+    AETHER_HUB_URL: ${AETHER_HUB_URL:-https://hub.aetherhub.es}
     FLOWT_MCP_URL: ${FLOWT_MCP_URL:-https://api.aetherhub.es/mcp/flowt}
     SYMFONY_TRUSTED_PROXIES: private_ranges
     DEFAULT_URI: ${DEFAULT_URI:-http://localhost:8080}

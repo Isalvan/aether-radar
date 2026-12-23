@@ -1,5 +1,6 @@
 /.env
 web/node_modules/
+e2e/
 web/dist/
 .idea/
 .vscode/

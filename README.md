@@ -11,7 +11,7 @@ Arriba sale lo que puedes comprar hoy. Debajo, lo que sigue en espera, con el mo
 - **Lee el precio una vez al día** de los datos que la tienda publica para buscadores (JSON-LD, microdatos y metaetiquetas). Si no está claro, no se lo inventa: te pide que lo apuntes a mano.
 - **Decide con su propio historial.** Un precio es bueno si está cerca del mínimo de 90 días y, además, al menos un 5 % por debajo de lo habitual. También puedes fijar tú el precio.
 - **Detecta rebajas dudosas.** Compara el «antes» de la tienda con el precio más bajo de los 30 días anteriores a la rebaja, que es el criterio de la directiva europea.
-- **Mira tus huchas de [Flowt](https://github.com/Isalvan/flowt)**, solo para leer. Puedes reservar una parte que no quieres tocar.
+- **Mira tus huchas de [Flowt](https://github.com/Isalvan/flowt)**, solo para leer. Con una cuenta de Aether se conecta solo. Puedes reservar una parte que no quieres tocar.
 - **Avisa una vez** cuando algo se puede comprar.
 - **Sabe cuándo está agotado.** Si la tienda lo dice, no te lo recomienda aunque el precio sea bueno.
 - **Se instala en el móvil.** En Android, comparte un producto desde la tienda con Aether Radar y el enlace llega ya puesto.
@@ -33,13 +33,14 @@ Arriba sale lo que puedes comprar hoy. Debajo, lo que sigue en espera, con el mo
 - `api/src/Pricing`: el análisis del historial. Son clases puras, sin base de datos.
 - `api/src/Tracking`: leer tiendas, valorar un producto y las tareas periódicas.
 - `api/src/Flowt`: el cliente de Flowt. Usa su servidor MCP porque es la entrada de `aether-backend` que acepta tokens personales.
+- `api/src/Aether`: de quién es la sesión y si esa cuenta puede usar Radar.
 - `api/src/State`: los *providers* y *processors* de API Platform.
 - `api/config/packages/workflow.yaml`: los estados de un producto.
 - `web/DESIGN.md`: las reglas visuales de la web.
 
 Tres decisiones de seguridad:
 
-- El servidor visita enlaces que escribe el usuario, así que el cliente HTTP rechaza las redes privadas, otros puertos, las redirecciones que lleven a ellos y las páginas de más de 5 MB. Las cuentas demo no pueden usar enlaces.
+- El servidor visita enlaces que escribe el usuario, así que el cliente HTTP rechaza las redes privadas, otros puertos, las redirecciones que lleven a ellos y las páginas de más de 5 MB.
 - El token de Flowt se guarda cifrado con sodium y nunca sale por la API. Los tokens del radar se guardan como hash.
 - Cada consulta se filtra por propietario en un único sitio (`api/src/Doctrine/OwnerExtension.php`). Lo ajeno da 404.
 
@@ -53,6 +54,8 @@ docker compose run --rm app php bin/console doctrine:migrations:migrate -n
 docker compose up -d
 docker compose exec app php bin/console radar:account "Tu nombre"
 ```
+
+Así se entra con un token propio (`AUTH_MODE=token`). Con `AUTH_MODE=aether` se entra con la sesión de Aether: Radar le pregunta de quién es la cookie y si esa cuenta tiene acceso, en cada petición y antes de mirar precios por su cuenta. La demo funciona entera en el navegador.
 
 El último comando enseña tu token de acceso una sola vez. Si lo pierdes, repítelo con el mismo nombre y te da otro. La web queda en http://localhost:8080 y la documentación de la API en http://localhost:8080/api/docs.
 
@@ -76,6 +79,10 @@ Pruebas:
 cd api && php bin/phpunit && vendor/bin/phpstan analyse && vendor/bin/php-cs-fixer check
 cd web && npm test && npm run check
 ```
+
+`e2e/` recorre la web en un navegador contra un Aether simulado: `npm ci && npx playwright test`, con Radar en `http://radar.aether.test:8080` (los pasos están en `.github/workflows/ci.yml`).
+
+Los tests que llevan un código en el nombre (`RADAR-LOGIN-1`, `AETHER-ACCESO-3`…) son reglas contestadas por el dueño del proyecto: no se cambian sin cambiar la regla.
 
 Los tests de la API necesitan su base de datos: `php bin/console doctrine:database:create --env=test` y después las migraciones con `--env=test`.
 
