@@ -1,0 +1,73 @@
+# Radar en el servidor de Aether. El .env ya lo activa con COMPOSE_FILE (ver INSTALAR.md).
+x-hard: &hard
+  security_opt: ['no-new-privileges:true']
+  logging:
+    driver: json-file
+    options: { max-size: 10m, max-file: '3' }
+
+services:
+  app:
+    <<: *hard
+    # Sin puertos: solo se llega a través del Caddy de Aether, que la ve como «radar:8080».
+    ports: !reset []
+    networks:
+      default:
+      data:
+      edge: { aliases: [radar] }
+    cap_drop: [ALL]
+    # El binario de FrankenPHP la lleva puesta y sin ella no arranca.
+    cap_add: [NET_BIND_SERVICE]
+
+  worker:
+    <<: *hard
+    networks: [default, data]
+    cap_drop: [ALL]
+
+  # La base de datos no sale a internet.
+  db:
+    <<: *hard
+    networks: [data]
+
+  backup: &backup
+    <<: *hard
+    image: ${RADAR_BACKUP_IMAGE:-aether-radar-backup:local}
+    build: ./backup
+    environment:
+      PGHOST: db
+      PGDATABASE: radar
+      PGUSER: radar
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      BACKUP_AGE_RECIPIENT: ${BACKUP_AGE_RECIPIENT:?falta la clave pública de las copias}
+      BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-14}
+    networks: [data]
+    depends_on:
+      db: { condition: service_healthy }
+    volumes: ['backups:/copias']
+    healthcheck:
+      # Falla si la última copia buena tiene más de 26 horas.
+      test: ['CMD-SHELL', 'find /copias/ultima -mmin -1560 | grep -q .']
+      interval: 10m
+      start_period: 15m
+      start_interval: 5s
+    cap_drop: [ALL]
+    mem_limit: 128m
+    restart: unless-stopped
+
+  # Solo a mano: docker compose run --rm -v /ruta/clave.txt:/clave:ro restore radar-….dump.age
+  restore:
+    <<: *backup
+    profiles: [restore]
+    user: '0'
+    entrypoint: ['restaurar']
+    volumes: ['backups:/copias:ro']
+    cap_drop: []
+
+networks:
+  edge:
+    name: ${AETHER_EDGE_NETWORK:-aether_edge}
+    external: true
+  data:
+    internal: true
+
+volumes:
+  backups:

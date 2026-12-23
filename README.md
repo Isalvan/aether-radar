@@ -82,6 +82,8 @@ cd web && npm test && npm run check
 
 `e2e/` recorre la web en un navegador contra un Aether simulado: `npm ci && npx playwright test`, con Radar en `http://radar.aether.test:8080` (los pasos están en `.github/workflows/ci.yml`).
 
+Para publicarla en el servidor de Aether, [INSTALAR.md](INSTALAR.md).
+
 Los tests que llevan un código en el nombre (`RADAR-LOGIN-1`, `AETHER-ACCESO-3`…) son reglas contestadas por el dueño del proyecto: no se cambian sin cambiar la regla.
 
 Los tests de la API necesitan su base de datos: `php bin/console doctrine:database:create --env=test` y después las migraciones con `--env=test`.
