@@ -119,6 +119,20 @@ final class HubCardTest extends AetherCase
         $this->assertNothingToBuy('Vigilas 1 producto');
     }
 
+    public function testAETHER_CONEXIONES_1_FlowtSeConectaSoloAunqueSoloSeMireElHub(): void
+    {
+        // La conexión que queda guardada nace caducada: Flowt ya no la admite.
+        $this->aether->tokensLast('-1 day');
+        $this->open(self::ANA);
+        $this->track('Silla', 9000, ['walletId' => 'w1']);
+
+        $this->aether->tokensLast('+90 days');
+        $this->forgetCache();
+        // Desde aquí solo el Hub: ni /api/me ni /api/wallets.
+        $card = $this->readCard();
+        self::assertSame(['Para comprar hoy', 'Silla', '90 €'], [$card['label'] ?? null, $card['title'], $card['detail']]);
+    }
+
     public function testRADAR_HUB_1_NoSaleNingunIdInterno(): void
     {
         $this->open(self::ANA);

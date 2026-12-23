@@ -41,6 +41,8 @@ No abre ningún puerto: todavía no se puede entrar desde fuera.
 
 En **Admin · Aplicaciones** del Hub: clave `radar`, nombre `Aether Radar`, dirección `https://radar.aetherhub.es`, activa, para todos y no obligatoria. Con la dirección en el catálogo, el backend ya acepta que Google vuelva a Radar y sus peticiones (CORS).
 
+En `public_config` de esa ficha, `hub_card_url` con `https://radar.aetherhub.es/api/hub-card`, para que el Hub enseñe lo que toca comprar hoy.
+
 En el entorno del backend, añade `radar.aetherhub.es` a `SANCTUM_STATEFUL_DOMAINS` y recrea `app`.
 
 ## 5. Publicar
