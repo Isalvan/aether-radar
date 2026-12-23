@@ -10,18 +10,26 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 
+/** Una instalación propia, donde se entra con token. */
 abstract class ApiCase extends WebTestCase
 {
     protected KernelBrowser $client;
 
     protected function setUp(): void
     {
+        $_SERVER['AUTH_MODE'] = $_ENV['AUTH_MODE'] = 'token';
         $this->client = static::createClient();
         // Conserva el contenedor entre peticiones para que duren las tiendas y el Flowt simulados.
         $this->client->disableReboot();
         $this->em()->getConnection()->executeStatement('TRUNCATE account CASCADE');
         static::getContainer()->get('cache.app')->clear();
         static::getContainer()->get('cache.rate_limiter')->clear();
+    }
+
+    protected function tearDown(): void
+    {
+        parent::tearDown();
+        $_SERVER['AUTH_MODE'] = $_ENV['AUTH_MODE'] = 'aether';
     }
 
     protected function em(): EntityManagerInterface

@@ -2,8 +2,8 @@
 
 namespace App\Tracking;
 
-use App\Entity\Account;
 use App\Entity\Product;
+use App\Security\AccountAccess;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -16,6 +16,7 @@ final class RadarSweep
         private readonly EntityManagerInterface $entityManager,
         private readonly MessageBusInterface $bus,
         private readonly ProductEvaluator $evaluator,
+        private readonly AccountAccess $access,
         private readonly ClockInterface $clock,
     ) {
     }
@@ -41,17 +42,16 @@ final class RadarSweep
     public function reviewOpen(): void
     {
         /** @var list<Product> $products */
-        $products = $this->entityManager->createQuery('SELECT p, a FROM App\Entity\Product p JOIN p.owner a WHERE a.demo = false AND p.status IN (:open)')
+        $products = $this->entityManager->createQuery('SELECT p, a FROM App\Entity\Product p JOIN p.owner a WHERE p.status IN (:open)')
             ->setParameter('open', [Product::WATCHING, Product::READY])->getResult();
+        $allowed = [];
         foreach ($products as $product) {
+            $owner = $product->getOwner();
+            $allowed[$owner->getUserIdentifier()] ??= $this->access->allows($owner);
+            if (!$allowed[$owner->getUserIdentifier()]) {
+                continue;
+            }
             $this->evaluator->evaluate($product);
         }
-    }
-
-    #[AsPeriodicTask(frequency: '1 hour')]
-    public function removeExpiredDemos(): void
-    {
-        $this->entityManager->createQuery('DELETE FROM '.Account::class.' a WHERE a.demo = true AND a.expiresAt <= :now')
-            ->setParameter('now', $this->clock->now(), 'datetime_immutable')->execute();
     }
 }

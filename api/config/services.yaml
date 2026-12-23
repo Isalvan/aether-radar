@@ -22,3 +22,11 @@ services:
     app.shop_client:
         class: Symfony\Component\HttpClient\NoPrivateNetworkHttpClient
         arguments: ['@app.shop_client.base']
+
+    app.aether_client:
+        class: Symfony\Contracts\HttpClient\HttpClientInterface
+        factory: ['Symfony\Component\HttpClient\HttpClient', 'create']
+        arguments:
+            - timeout: 5
+              max_duration: 8
+              max_redirects: 0

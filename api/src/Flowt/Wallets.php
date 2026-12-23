@@ -2,7 +2,6 @@
 
 namespace App\Flowt;
 
-use App\Demo\DemoData;
 use App\Dto\Wallet;
 use App\Entity\Account;
 use Symfony\Contracts\Cache\CacheInterface;
@@ -27,9 +26,6 @@ final class Wallets
      */
     public function of(Account $account): array
     {
-        if ($account->isDemo()) {
-            return DemoData::wallets();
-        }
         $encrypted = $account->getFlowtToken();
         if (null === $encrypted) {
             return [];

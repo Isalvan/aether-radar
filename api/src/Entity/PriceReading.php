@@ -24,7 +24,6 @@ class PriceReading
 {
     public const string SHOP = 'shop';
     public const string MANUAL = 'manual';
-    public const string DEMO = 'demo';
 
     #[ORM\Id]
     #[ORM\Column(type: 'uuid')]

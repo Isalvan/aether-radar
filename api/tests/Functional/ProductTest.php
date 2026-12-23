@@ -2,7 +2,6 @@
 
 namespace App\Tests\Functional;
 
-use App\Entity\Product;
 use App\Flowt\FlowtClient;
 use App\Tracking\CheckPrice;
 use App\Tracking\CheckPriceHandler;
@@ -208,48 +207,6 @@ final class ProductTest extends ApiCase
         self::assertNull($this->api('PATCH', "/products/$id", $token, ['targetPriceMinor' => null])['targetPriceMinor']);
         $this->api('PATCH', "/products/$id", $token, ['name' => '']);
         self::assertResponseStatusCodeSame(422);
-    }
-
-    public function testLaDemoEnsenaTodasLasRespuestasYNoVisitaTiendas(): void
-    {
-        $demo = $this->api('POST', '/demo');
-        self::assertResponseStatusCodeSame(201);
-        $products = $this->api('GET', '/products', $demo['token']);
-        self::assertCount(8, $products);
-        $signals = [];
-        foreach ($products as $product) {
-            $signals[$product['name']] = $product['assessment']['signal'];
-        }
-        self::assertSame('buy', $signals['Auriculares con cancelación de ruido']);
-        self::assertSame('sold_out', $signals['Monitor 27" 1440p']);
-        self::assertSame('wait_price', $signals['Robot aspirador']);
-        self::assertSame('wait_money', $signals['Cafetera espresso']);
-        self::assertSame('wait_both', $signals['Bici de gravel']);
-        self::assertSame('learning', $signals['Teclado mecánico']);
-        $robot = array_values(array_filter($products, static fn (array $p): bool => 'Robot aspirador' === $p['name']))[0];
-        self::assertTrue($robot['assessment']['doubtfulDiscount']);
-
-        $this->api('POST', '/products', $demo['token'], ['url' => 'https://example.com/x']);
-        self::assertResponseStatusCodeSame(403);
-        $this->api('PUT', '/flowt-connection', $demo['token'], ['token' => 'x']);
-        self::assertResponseStatusCodeSame(403);
-    }
-
-    public function testLasDemosCaducanYTienenLimite(): void
-    {
-        $token = $this->api('POST', '/demo')['token'];
-        $this->em()->getConnection()->executeStatement("UPDATE account SET expires_at = now() - interval '2 days'");
-        $this->api('GET', '/me', $token);
-        self::assertResponseStatusCodeSame(401);
-        static::getContainer()->get(RadarSweep::class)->removeExpiredDemos();
-        self::assertSame(0, $this->em()->getRepository(Product::class)->count());
-
-        for ($i = 0; $i < 9; ++$i) {
-            $this->api('POST', '/demo');
-        }
-        self::assertResponseStatusCodeSame(201);
-        $this->api('POST', '/demo');
-        self::assertResponseStatusCodeSame(429);
     }
 
     public function testLaTareaEncolaSoloUnaVezLoPendiente(): void

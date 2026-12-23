@@ -12,7 +12,6 @@ use App\Tracking\CheckPrice;
 use App\Tracking\ProductEvaluator;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
-use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 use Symfony\Component\Messenger\MessageBusInterface;
 
@@ -34,10 +33,6 @@ final class TrackProductProcessor implements ProcessorInterface
     {
         $account = $this->context->account();
         $url = '' === trim((string) $data->url) ? null : trim((string) $data->url);
-        if (null !== $url && $account->isDemo()) {
-            // Si no, cualquiera podría usar el servidor para visitar webs.
-            throw new AccessDeniedHttpException('En la demo no se leen tiendas. Prueba con un nombre y un precio.');
-        }
         if ($this->entityManager->getRepository(Product::class)->count(['owner' => $account]) >= self::MAX_PRODUCTS) {
             throw new UnprocessableEntityHttpException('Ya vigilas 100 productos. Borra alguno antes.');
         }

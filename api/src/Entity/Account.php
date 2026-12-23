@@ -18,18 +18,21 @@ class Account implements UserInterface
     #[ORM\Column(type: 'text', nullable: true)]
     private ?string $flowtToken = null;
 
+    /** El que hay que borrar en Aether al renovar; null si se puso a mano. */
+    #[ORM\Column(length: 40, nullable: true)]
+    private ?string $flowtTokenId = null;
+
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $flowtTokenExpiresAt = null;
+
     public function __construct(
         #[ORM\Column(length: 80)]
         private string $name,
-        /** Las cuentas se buscan por él en la base de datos. @phpstan-ignore property.onlyWritten */
-        #[ORM\Column(length: 64, unique: true)]
-        private string $tokenHash,
+        /** Solo con AUTH_MODE=token. Las cuentas se buscan por él en la base de datos. @phpstan-ignore property.onlyWritten */
+        #[ORM\Column(length: 64, unique: true, nullable: true)]
+        private ?string $tokenHash,
         #[ORM\Column]
         private \DateTimeImmutable $createdAt,
-        #[ORM\Column]
-        private bool $demo = false,
-        #[ORM\Column(nullable: true)]
-        private ?\DateTimeImmutable $expiresAt = null,
     ) {
         $this->id = Uuid::v7();
     }
@@ -49,24 +52,14 @@ class Account implements UserInterface
         return $this->name;
     }
 
-    public function isDemo(): bool
+    public function rename(string $name): void
     {
-        return $this->demo;
+        $this->name = $name;
     }
 
     public function getCreatedAt(): \DateTimeImmutable
     {
         return $this->createdAt;
-    }
-
-    public function getExpiresAt(): ?\DateTimeImmutable
-    {
-        return $this->expiresAt;
-    }
-
-    public function isExpired(\DateTimeImmutable $now): bool
-    {
-        return null !== $this->expiresAt && $this->expiresAt <= $now;
     }
 
     public function rotateToken(#[\SensitiveParameter] string $token): void
@@ -79,9 +72,27 @@ class Account implements UserInterface
         return $this->flowtToken;
     }
 
-    public function setFlowtToken(?string $encrypted): void
+    public function getFlowtTokenId(): ?string
+    {
+        return $this->flowtTokenId;
+    }
+
+    /** Un token puesto a mano no dice cuándo caduca. */
+    public function hasFlowtUntil(\DateTimeImmutable $moment): bool
+    {
+        return null !== $this->flowtToken && (null === $this->flowtTokenExpiresAt || $this->flowtTokenExpiresAt > $moment);
+    }
+
+    public function connectFlowt(string $encrypted, ?string $tokenId = null, ?\DateTimeImmutable $expiresAt = null): void
     {
         $this->flowtToken = $encrypted;
+        $this->flowtTokenId = $tokenId;
+        $this->flowtTokenExpiresAt = $expiresAt?->setTimezone(new \DateTimeZone(date_default_timezone_get()));
+    }
+
+    public function forgetFlowt(): void
+    {
+        $this->flowtToken = $this->flowtTokenId = $this->flowtTokenExpiresAt = null;
     }
 
     public function getRoles(): array
