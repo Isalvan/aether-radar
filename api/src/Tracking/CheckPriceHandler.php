@@ -4,6 +4,7 @@ namespace App\Tracking;
 
 use App\Entity\PriceReading;
 use App\Entity\Product;
+use App\Security\AccountAccess;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\Lock\LockFactory;
@@ -20,6 +21,7 @@ final class CheckPriceHandler
         private readonly OfferExtractor $extractor,
         private readonly ProductEvaluator $evaluator,
         private readonly LockFactory $locks,
+        private readonly AccountAccess $access,
         private readonly ClockInterface $clock,
     ) {
     }
@@ -43,6 +45,10 @@ final class CheckPriceHandler
         $now = $this->clock->now();
         // Un mensaje repetido no debe volver a llamar a la tienda ni duplicar la lectura.
         if (null === $product || !$product->isOpen() || null === $product->getUrl() || $product->getLastCheckedAt() > $now->modify(\sprintf('-%d minutes', self::MIN_MINUTES))) {
+            return;
+        }
+        // Se queda como está; RadarSweep lo vuelve a encolar dentro de una hora.
+        if (!$this->access->allows($product->getOwner())) {
             return;
         }
 

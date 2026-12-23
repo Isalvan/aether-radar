@@ -1,37 +1,40 @@
 <script lang="ts">
   import ArrowRight from '@lucide/svelte/icons/arrow-right'
   import KeyRound from '@lucide/svelte/icons/key-round'
-  import LoaderCircle from '@lucide/svelte/icons/loader-circle'
+  import { googleUrl } from '../lib/aether.ts'
+  import type { Config } from '../lib/types.ts'
   import Dialog from './Dialog.svelte'
   import Brand from './Brand.svelte'
   import Lookout from './Lookout.svelte'
   import ThemeToggle from './ThemeToggle.svelte'
   import Steps from './Steps.svelte'
 
-  let { login, pending, error, clearError }: {
-    login: (key?: string) => Promise<void>
+  let { config, enter, demo, google, pending, error, clearError }: {
+    config: Config
+    enter: (credentials: { email: string, password: string } | { token: string }) => Promise<void>
+    demo: () => void
+    google: () => void
     pending: boolean
     error: string
     clearError: () => void
   } = $props()
-  let showToken = $state(false)
+  let open = $state(false)
+  let email = $state('')
+  let password = $state('')
   let token = $state('')
   let issue = $state('')
+  let own = $derived(config.authMode === 'token')
 
-  async function submit(key?: string) {
+  async function submit(event: SubmitEvent) {
+    event.preventDefault()
     if (pending) return
-    if (key !== undefined && !key.trim()) {
-      issue = 'Escribe tu token personal.'
-      return
-    }
-    issue = ''
-    await login(key?.trim())
+    issue = own ? (token.trim() ? '' : 'Escribe tu token personal.') : (email.trim() && password ? '' : 'Escribe tu correo y tu contraseña.')
+    if (!issue) await enter(own ? { token: token.trim() } : { email: email.trim(), password })
   }
 
   function toggle() {
-    showToken = !showToken
-    token = ''
-    issue = ''
+    open = !open
+    token = password = issue = ''
     clearError()
   }
 </script>
@@ -39,7 +42,7 @@
 <div class="wrap entry">
   <header>
     <Brand />
-    <div class="tools"><ThemeToggle /><button class="button" disabled={pending} onclick={toggle}><KeyRound />Entrar con token</button></div>
+    <div class="tools"><ThemeToggle /><button class="button" disabled={pending} onclick={toggle}><KeyRound />{own ? 'Entrar con token' : 'Entrar'}</button></div>
   </header>
   <main>
     <section class="cover">
@@ -49,12 +52,12 @@
         </svg></span>?</em></h1>
         <p>Apunta lo que quieres. Aether Radar te avisa cuando el precio es bueno y tienes suficiente en tu hucha de Flowt.</p>
         <div class="demo">
-          <button class="button primary" disabled={pending} onclick={() => submit()}>
-            {#if pending && !showToken}Abriendo demo… <LoaderCircle class="spin" />{:else}Probar la demo <ArrowRight />{/if}
+          <button class="button primary" disabled={pending} onclick={demo}>
+            Probar la demo <ArrowRight />
           </button>
-          <small>Sin registro · Datos ficticios · 24 h</small>
+          <small>Sin registro · Datos ficticios · Todo en tu navegador</small>
         </div>
-        {#if error && !showToken}<div class="error" role="alert">{error}</div>{/if}
+        {#if error && !open}<div class="error" role="alert">{error}</div>{/if}
       </div>
       <div class="art"><Lookout /></div>
     </section>
@@ -62,13 +65,34 @@
   </main>
 </div>
 
-{#if showToken}
-  <Dialog title="Entrar con token" close={toggle} busy={pending}>
-    <form onsubmit={(e) => { e.preventDefault(); void submit(token) }}>
-      <label>Token personal
-        <input type="password" autocomplete="current-password" bind:value={token} disabled={pending} />
-      </label>
-      <p class="hint">El token se guarda en este navegador hasta que cierres sesión o caduque.</p>
+{#if open}
+  <Dialog title={own ? 'Entrar con token' : 'Entrar'} close={toggle} busy={pending}>
+    {#if !own}
+      <a class="button google" href={googleUrl(config)} onclick={google}>
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke-width="3.6" aria-hidden="true">
+          <path d="M3 6a8 8 0 0 1 12.6-1.6" stroke="#dc4135" />
+          <path d="M3.3 14.4A8 8 0 0 1 3.2 5.8" stroke="#fabc05" />
+          <path d="M15.5 15.8A8 8 0 0 1 3 14" stroke="#32a853" />
+          <path d="M10 10h8q0 3.7-2.8 6" stroke="#4285f4" />
+        </svg>
+        Entrar con Google
+      </a>
+      <p class="or">o con tu correo</p>
+    {/if}
+    <form onsubmit={submit} novalidate>
+      {#if own}
+        <label>Token personal
+          <input type="password" autocomplete="current-password" bind:value={token} disabled={pending} />
+        </label>
+        <p class="hint">El token se guarda en este navegador hasta que cierres sesión.</p>
+      {:else}
+        <label>Correo de Aether
+          <input type="email" autocomplete="username" bind:value={email} disabled={pending} />
+        </label>
+        <label>Contraseña
+          <input type="password" autocomplete="current-password" bind:value={password} disabled={pending} />
+        </label>
+      {/if}
       {#if issue || error}<p class="error" role="alert">{issue || error}</p>{/if}
       <button class="button primary" disabled={pending}>{pending ? 'Entrando…' : 'Entrar'} <ArrowRight /></button>
     </form>
@@ -76,6 +100,8 @@
 {/if}
 
 <style>
+  .google { width: 100%; justify-content: center; margin-top: 6px; }
+  .or { text-align: center; color: var(--muted); font-size: .94rem; margin-block: 16px 4px; }
   .tools { display: flex; align-items: center; gap: 6px; }
   header { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: clamp(84px, 8vw, 104px); }
   header button { font-size: .97rem; }

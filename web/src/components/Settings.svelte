@@ -2,18 +2,38 @@
   import LogOut from '@lucide/svelte/icons/log-out'
   import type { Radar } from '../lib/radar.svelte.ts'
   import { message } from '../lib/api.ts'
-  import { date } from '../lib/products.ts'
   import { euroText, money } from '../lib/money.ts'
   import Dialog from './Dialog.svelte'
   import Pig from './Pig.svelte'
   import ThemeToggle from './ThemeToggle.svelte'
 
-  let { radar, logout }: { radar: Radar, logout: () => void } = $props()
+  let { radar, logout }: { radar: Radar, logout: () => Promise<void> } = $props()
   let token = $state('')
   let issue = $state('')
   let pending = $state(false)
   let confirm = $state(false)
   let status = $state('')
+  let leaving = $state(false)
+  let leaveError = $state('')
+
+  async function leave() {
+    if (leaving) return
+    leaving = true
+    leaveError = ''
+    try { await logout() } catch (e) { leaveError = message(e) }
+    finally { leaving = false }
+  }
+
+  async function retry() {
+    if (pending) return
+    pending = true
+    issue = ''
+    try {
+      await radar.retryFlowt()
+      if (!radar.me.flowtConnected) issue = 'Todavía no se puede.'
+    } catch (e) { issue = message(e) }
+    finally { pending = false }
+  }
 
   async function change(event: SubmitEvent) {
     event.preventDefault()
@@ -46,7 +66,7 @@
     <p>El radar solo consulta el saldo de tus huchas. No puede mover dinero.</p>
     {#if status}<p class="feedback" role="status">{status}</p>{/if}
     {#if radar.me.demo}
-      <p class="hint">Las huchas de la demo son ficticias. Entra con tu token personal para conectar tu cuenta de Flowt.</p>
+      <p class="hint">Las huchas de la demo son ficticias. Al entrar con tu cuenta salen las tuyas.</p>
     {/if}
     {#if radar.me.flowtConnected}
       {#if radar.walletError}
@@ -65,10 +85,10 @@
       {:else}
         <p class="hint">Flowt está conectado. Aún no hay huchas.</p>
       {/if}
-      {#if !radar.me.demo}
+      {#if radar.connection}
         <button class="button" onclick={() => confirm = true}>Desconectar Flowt</button>
       {/if}
-    {:else if !radar.me.demo}
+    {:else if radar.connection}
       <form onsubmit={change}>
         <label>Token de solo lectura de Flowt
           <input type="password" bind:value={token} autocomplete="off" disabled={pending} />
@@ -76,6 +96,10 @@
         {#if issue}<p class="error" role="alert">{issue}</p>{/if}
         <button class="button primary" disabled={pending}>{pending ? 'Conectando…' : 'Conectar Flowt'}</button>
       </form>
+    {:else}
+      <p class="hint">Flowt no está conectado. El radar lo hace solo en cuanto tu cuenta de Aether puede usar Flowt.</p>
+      {#if issue}<p class="error" role="alert">{issue}</p>{/if}
+      <button class="button" disabled={pending} onclick={retry}>{pending ? 'Probando…' : 'Volver a probar'}</button>
     {/if}
   </section>
   <section class="preference">
@@ -85,8 +109,9 @@
   <section class="preference">
     <h2>Sesión</h2>
     <p>{euroText(radar.me.name)}</p>
-    {#if radar.me.expiresAt}<p class="hint">Caduca el {date(radar.me.expiresAt, 'time')}.</p>{/if}
-    <button class="link danger" onclick={logout}><LogOut />Cerrar sesión</button>
+    {#if !radar.me.demo && !radar.connection}<p class="hint">Al cerrarla sales de todas las apps de Aether.</p>{/if}
+    {#if leaveError}<p class="error" role="alert">{leaveError}</p>{/if}
+    <button class="link danger" disabled={leaving} onclick={leave}><LogOut />{leaving ? 'Cerrando sesión…' : 'Cerrar sesión'}</button>
   </section>
 </div>
 

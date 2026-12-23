@@ -1,10 +1,17 @@
 nelmio_cors:
     defaults:
-        origin_regex: true
+        # Va aquí y no en la ruta del Hub: el paquete ignora un «false» puesto en una ruta.
+        origin_regex: false
         allow_origin: ['%env(CORS_ALLOW_ORIGIN)%']
         allow_methods: ['GET', 'OPTIONS', 'POST', 'PUT', 'PATCH', 'DELETE']
         allow_headers: ['Content-Type', 'Authorization']
         expose_headers: ['Link']
         max_age: 3600
     paths:
-        '^/': null
+        # Lo pide el navegador desde el Hub con la sesión de Aether; es lo único que el Hub puede leer.
+        '^/api/hub-card$':
+            allow_origin: ['%env(AETHER_HUB_URL)%']
+            allow_credentials: true
+            allow_methods: ['GET']
+        '^/':
+            origin_regex: true

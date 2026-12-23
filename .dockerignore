@@ -1,5 +1,6 @@
 /.env
 web/node_modules/
+e2e/
 web/dist/
 .idea/
 .vscode/
@@ -9,3 +10,8 @@ api/vendor
 api/tests
 api/.env.local
 api/.env.*.local
+backup/
+*.md
+compose*.yaml
+env.produccion.example
+clave.txt

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { registerHooks } from 'node:module'
 import { compileModule } from 'svelte/compiler'
 import { transformWithOxc } from 'vite'
-import { ApiError } from './api.ts'
+import { api, ApiError } from './api.ts'
 import type { Product } from './types.ts'
 
 // Node elimina los tipos de .ts, pero las runas requieren la transformación
@@ -26,7 +26,7 @@ function fixture(name: string) {
 }
 
 function setup(t: TestContext) {
-  const radar = new Radar(fixture('me'), 'test', () => assert.fail('Sesión caducada'))
+  const radar = new Radar(fixture('me'), signal => api('test', signal, () => assert.fail('Sesión caducada')))
   radar.client.list = async () => fixture('products')
   radar.client.alerts = async () => fixture('alerts')
   radar.client.wallets = async () => fixture('wallets')

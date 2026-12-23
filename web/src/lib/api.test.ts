@@ -3,18 +3,6 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { api, ApiError, offline } from './api.ts'
 
-test('la demo no envía token ni cuerpo', async t => {
-  const example = readFileSync(new URL('../../docs/ejemplos/demo.json', import.meta.url), 'utf8')
-  t.mock.method(globalThis, 'fetch', async (url: string, init: RequestInit) => {
-    assert.equal(url, '/api/demo')
-    assert.equal(init.method, 'POST')
-    assert.deepEqual(init.headers, { Accept: 'application/json' })
-    assert.equal(init.body, undefined)
-    return new Response(example, { status: 201 })
-  })
-  assert.deepEqual(await api().demo(), JSON.parse(example))
-})
-
 test('envía importes en céntimos, usa merge patch y admite respuestas vacías y diferidas', async t => {
   const calls: unknown[] = []
   t.mock.method(globalThis, 'fetch', async (url: string, init: RequestInit) => {
@@ -46,16 +34,18 @@ test('envía importes en céntimos, usa merge patch y admite respuestas vacías 
   ])
 })
 
-test('el 401 sin cuerpo caduca la sesión y el 424 solo afecta a Flowt', async t => {
-  let expired = 0
+test('el 401 y el 403 avisan de que ya no se puede seguir y el 424 solo afecta a Flowt', async t => {
+  const rejected: number[] = []
   let status = 424
   t.mock.method(globalThis, 'fetch', async () => new Response(null, { status }))
-  const client = api('personal', undefined, () => expired++)
+  const client = api('personal', undefined, code => rejected.push(code))
   await assert.rejects(client.wallets(), e => e instanceof ApiError && e.status === 424 && /Flowt/.test(e.message))
-  assert.equal(expired, 0)
+  assert.deepEqual(rejected, [])
   status = 401
   await assert.rejects(client.me(), e => e instanceof ApiError && e.status === 401)
-  assert.equal(expired, 1)
+  status = 403
+  await assert.rejects(client.list(), e => e instanceof ApiError && e.status === 403)
+  assert.deepEqual(rejected, [401, 403])
 })
 
 test('presenta los mensajes de validación, los límites y los errores de red sin volcar un 5xx', async t => {

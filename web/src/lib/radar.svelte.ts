@@ -1,4 +1,4 @@
-import { api, ApiError, message } from './api.ts'
+import { ApiError, message, type Client } from './api.ts'
 import { closed, hasResult } from './products.ts'
 import type { Alert, Product, Session, Wallet } from './types.ts'
 
@@ -19,16 +19,20 @@ export class Radar {
   toast = $state.raw<{ text: string } | null>(null)
   // La lista entra animada una sola vez, no cada vez que se vuelve a ella.
   shown = false
-  client: ReturnType<typeof api>
+  client: Omit<Client, 'config' | 'connect' | 'disconnect'>
+  // Solo en una instalación propia: con Aether, Flowt se conecta solo.
+  connection: Pick<Client, 'connect' | 'disconnect'> | null
   private controller = new AbortController()
   private listVersion = 0
   private walletVersion = 0
   private alertVersion = 0
   private polls = new Map<string, ReturnType<typeof setTimeout>>()
 
-  constructor(session: Session, token: string, expired: () => void) {
+  constructor(session: Session, connect: (signal: AbortSignal) => Radar['client'] & Partial<Client>, manualFlowt = false) {
     this.me = session
-    this.client = api(token, this.controller.signal, expired)
+    const client = connect(this.controller.signal)
+    this.client = client
+    this.connection = manualFlowt ? client as Client : null
   }
 
   say(text: string) {
@@ -104,9 +108,14 @@ export class Radar {
   }
 
   async setConnection(token: string | null) {
-    if (token) await this.client.connect(token)
-    else await this.client.disconnect()
+    if (token) await this.connection!.connect(token)
+    else await this.connection!.disconnect()
     this.me = { ...this.me, flowtConnected: !!token }
+    this.refresh()
+  }
+
+  async retryFlowt() {
+    this.me = await this.client.me()
     this.refresh()
   }
 

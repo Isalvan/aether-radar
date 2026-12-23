@@ -1,9 +1,15 @@
 export interface Session {
   name: string
-  demo: boolean
   flowtConnected: boolean
-  expiresAt: string | null
-  token: string | null
+  demo?: true
+}
+
+export interface Config {
+  authMode: 'aether' | 'token'
+  publicUrl: string
+  aetherApiUrl: string
+  aetherHubUrl: string
+  aetherXsrfCookie: string
 }
 
 export type Signal = 'buy' | 'wait_price' | 'wait_money' | 'wait_both' | 'learning' | 'money_unknown' | 'sold_out'

@@ -1,4 +1,4 @@
-import type { Alert, NewProduct, Product, ProductPatch, Reading, Session, Wallet } from './types.ts'
+import type { Alert, Config, NewProduct, Product, ProductPatch, Reading, Session, Wallet } from './types.ts'
 import { euroText } from './money.ts'
 
 export class ApiError extends Error {
@@ -16,12 +16,12 @@ export function message(error: unknown) {
 export const offline = 'Sin conexión. Comprueba tu red y vuelve a intentarlo.'
 
 function errorText(status: number, data?: { violations?: {message: string}[], detail?: string }) {
-  if (status === 401) return 'El token no es válido o ha caducado.'
+  if (status === 401) return 'La sesión no vale o ha caducado.'
   if (status >= 500) return 'El radar no responde. Vuelve a intentarlo en unos minutos.'
   const specific = data?.violations?.map(v => v.message).join(' ') || data?.detail
   if (specific) return specific
   switch (status) {
-    case 403: return 'Esta acción no está disponible en la demo.'
+    case 403: return 'No puedes hacer eso.'
     case 404: return 'No se ha encontrado el producto.'
     case 409: return 'El producto ya no admite esta acción. Vuelve a cargarlo.'
     case 424: return 'Flowt no responde. Puedes seguir vigilando precios.'
@@ -30,7 +30,9 @@ function errorText(status: number, data?: { violations?: {message: string}[], de
   }
 }
 
-export function api(token = '', signal?: AbortSignal, expired?: () => void) {
+export type Client = ReturnType<typeof api>
+
+export function api(token = '', signal?: AbortSignal, rejected?: (status: 401 | 403) => void) {
   async function request<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
     const headers: Record<string, string> = { Accept: 'application/json' }
     if (token) headers.Authorization = 'Bearer ' + token
@@ -47,7 +49,7 @@ export function api(token = '', signal?: AbortSignal, expired?: () => void) {
     } catch {
       throw new ApiError(0, timeout.aborted ? 'El radar tarda en responder. Vuelve a intentarlo.' : offline)
     }
-    if (response.status === 401 && !signal?.aborted) expired?.()
+    if ((response.status === 401 || response.status === 403) && !signal?.aborted) rejected?.(response.status)
     if (!response.ok) {
       const problem = response.status === 401 || response.status >= 500
         ? undefined : await response.json().catch(() => undefined)
@@ -62,7 +64,7 @@ export function api(token = '', signal?: AbortSignal, expired?: () => void) {
   }
 
   return {
-    demo: () => request<Session>('/demo', 'POST'),
+    config: () => request<Config>('/config'),
     me: () => request<Session>('/me'),
     list: () => request<Product[]>('/products'),
     product: (id: string) => request<Product>('/products/' + encodeURIComponent(id)),
