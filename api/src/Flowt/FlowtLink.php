@@ -23,10 +23,15 @@ final class FlowtLink
     ) {
     }
 
-    /** Conecta si hace falta. Si no se puede, sigue como estaba. */
+    /** Conecta o desconecta según lo que tenga la cuenta en Aether. Si no se puede saber, sigue como estaba. */
     public function ensure(Account $account, #[\SensitiveParameter] string $session): void
     {
-        if (!$account->hasFlowtUntil($this->clock->now()->modify(self::RENEW_BEFORE))) {
+        try {
+            $current = $account->hasFlowtUntil($this->clock->now()->modify(self::RENEW_BEFORE)) && $this->aether->hasAccess($account->getId(), 'flowt');
+        } catch (AetherUnavailable) {
+            return;
+        }
+        if (!$current) {
             $this->replace($account, $session, $account->getFlowtToken());
         }
     }

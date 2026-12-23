@@ -62,13 +62,15 @@ final class Aether
     }
 
     /**
-     * Sin caché: al quitar el acceso en el Hub se corta en la siguiente petición.
+     * Sin caché: al quitar una aplicación en el Hub se corta en la siguiente petición.
+     *
+     * @param string|null $app null para Radar
      *
      * @throws AetherUnavailable
      */
-    public function hasAccess(Uuid $user): bool
+    public function hasAccess(Uuid $user, ?string $app = null): bool
     {
-        $access = $this->data($this->request('GET', '/api/v1/applications/'.$this->app.'/access/'.$user->toRfc4122()), 200)['access'] ?? null;
+        $access = $this->data($this->request('GET', '/api/v1/applications/'.($app ?? $this->app).'/access/'.$user->toRfc4122()), 200)['access'] ?? null;
 
         return \is_bool($access) ? $access : throw new AetherUnavailable('Aether ha dado una respuesta que no entiendo.');
     }
