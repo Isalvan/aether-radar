@@ -79,7 +79,8 @@ function flowt(req, res, datos) {
   const valor = (req.headers.authorization ?? '').replace(/^Bearer /, '')
   const token = [...tokens.values()].find(token => token.valor === valor && token.caduca > Date.now())
   const usuario = usuarios.get(token?.usuario)
-  if (!usuario?.apps.includes('flowt')) return json(res, 401, { message: 'Unauthenticated.' })
+  if (!usuario) return json(res, 401, { message: 'Unauthenticated.' })
+  if (!usuario.apps.includes('flowt')) return json(res, 403, { message: 'No tienes acceso a esta aplicación.' })
   if (datos.method !== 'tools/call' || datos.params?.name !== 'list_huchas') {
     return json(res, 200, { jsonrpc: '2.0', id: datos.id ?? null, error: { code: -32601, message: 'Method not found' } })
   }
@@ -133,9 +134,10 @@ function atender(req, res, datos) {
   }
 
   // Lo pregunta el servidor de Radar, sin cookie.
-  const preguntado = /^\/api\/v1\/applications\/radar\/access\/([^/]+)$/.exec(pathname)?.[1]
+  const preguntado = /^\/api\/v1\/applications\/([^/]+)\/access\/([^/]+)$/.exec(pathname)
   if (req.method === 'GET' && preguntado) {
-    return json(res, 200, { access: usuarios.get(preguntado)?.apps.includes('radar') ?? false })
+    const [, clave, id] = preguntado
+    return json(res, 200, { access: usuarios.get(id)?.apps.includes(clave) ?? false })
   }
   if (ruta === 'GET /api/v1/auth/google/redirect') return volverDeGoogle(req, res, searchParams)
   const sesion = sesionDe(req)

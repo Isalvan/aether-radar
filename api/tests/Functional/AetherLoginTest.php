@@ -82,6 +82,40 @@ final class AetherLoginTest extends AetherCase
         self::assertSame($before, $this->stored());
     }
 
+    public function testAETHER_ACCESO_3_AlQuitarFlowtLaSiguientePeticionYaNoLoDaPorConectado(): void
+    {
+        $this->open(self::ANA);
+        self::assertSame([32000], array_column($this->api('GET', '/wallets'), 'balanceMinor'));
+
+        // Sin que pase el tiempo: la conexión es recién emitida y las huchas se acaban de leer.
+        $this->aether->revoke(self::ANA, 'flowt');
+        $me = $this->api('GET', '/me');
+        self::assertResponseIsSuccessful();
+        self::assertFalse($me['flowtConnected'], 'Sin Flowt no puede seguir conectado.');
+        self::assertSame([], $this->api('GET', '/wallets'));
+        self::assertResponseIsSuccessful();
+
+        $this->aether->grant(self::ANA, 'flowt');
+        self::assertTrue($this->api('GET', '/me')['flowtConnected']);
+        self::assertSame([32000], array_column($this->api('GET', '/wallets'), 'balanceMinor'));
+    }
+
+    public function testAETHER_ACCESO_3_AlQuitarFlowtLaSiguientePeticionDeHuchasNoDaSaldos(): void
+    {
+        $this->open(self::ANA);
+        self::assertSame([32000], array_column($this->api('GET', '/wallets'), 'balanceMinor'));
+
+        $this->aether->revoke(self::ANA, 'flowt');
+        $this->api('GET', '/wallets');
+        // Vale una lista vacía o el aviso de que Flowt no está; lo que no vale es ningún saldo.
+        self::assertContains($this->client->getResponse()->getStatusCode(), [200, 424]);
+        self::assertStringNotContainsString('balanceMinor', $this->content(), 'Sin Flowt no se da ningún saldo.');
+
+        $this->aether->grant(self::ANA, 'flowt');
+        self::assertTrue($this->api('GET', '/me')['flowtConnected']);
+        self::assertSame([32000], array_column($this->api('GET', '/wallets'), 'balanceMinor'));
+    }
+
     public function testRADAR_LOGIN_2_SinAccesoARadarNoSeEntraYSeExplica(): void
     {
         $this->aether->revoke(self::ANA, 'radar');
@@ -777,7 +811,7 @@ final class AetherLoginTest extends AetherCase
     private function assertOnlyAccessAsked(int $since): void
     {
         foreach (\array_slice($this->aether->requests(), $since) as $request) {
-            self::assertSame(FakeAether::ACCESS, $request['call'], 'Sin sesión solo se pregunta por el acceso.');
+            self::assertContains($request['call'], [FakeAether::ACCESS, FakeAether::FLOWT_ACCESS], 'Sin sesión solo se pregunta por el acceso.');
             self::assertSame([], $request['cookies']);
         }
     }

@@ -19,6 +19,7 @@ final class FakeAether
 
     public const string ME = 'GET /api/v1/auth/me';
     public const string ACCESS = 'GET /api/v1/applications/radar/access';
+    public const string FLOWT_ACCESS = 'GET /api/v1/applications/flowt/access';
     public const string CSRF = 'GET /sanctum/csrf-cookie';
     public const string CREATE_TOKEN = 'POST /api/v1/account/mcp-tokens';
     public const string DELETE_TOKEN = 'DELETE /api/v1/account/mcp-tokens';
@@ -94,7 +95,7 @@ final class FakeAether
 
     public function failAll(int $status = 0): void
     {
-        foreach ([self::ME, self::ACCESS, self::CSRF, self::CREATE_TOKEN, self::DELETE_TOKEN] as $call) {
+        foreach ([self::ME, self::ACCESS, self::FLOWT_ACCESS, self::CSRF, self::CREATE_TOKEN, self::DELETE_TOKEN] as $call) {
             $this->fail($call, $status);
         }
     }
@@ -164,9 +165,9 @@ final class FakeAether
         }
         $path = (string) parse_url($url, \PHP_URL_PATH);
         $tokenId = 1 === preg_match('~^/api/v1/account/mcp-tokens/([^/]+)$~', $path, $match) ? $match[1] : null;
-        $asked = 1 === preg_match('~^/api/v1/applications/radar/access/([^/]+)$~', $path, $match) ? $match[1] : null;
+        [, $app, $asked] = 1 === preg_match('~^/api/v1/applications/([^/]+)/access/([^/]+)$~', $path, $match) ? $match : [null, null, null];
         $call = match (true) {
-            null !== $asked => $method.' /api/v1/applications/radar/access',
+            null !== $asked => "$method /api/v1/applications/$app/access",
             null !== $tokenId => $method.' /api/v1/account/mcp-tokens',
             default => $method.' '.$path,
         };
@@ -183,8 +184,8 @@ final class FakeAether
         if (isset($this->failures[$call])) {
             return $this->failure($this->failures[$call]);
         }
-        if (self::ACCESS === $call) {
-            return new JsonMockResponse(['access' => \in_array('radar', $this->users[$asked]['apps'] ?? [], true)]);
+        if (null !== $asked && 'GET' === $method) {
+            return new JsonMockResponse(['access' => \in_array($app, $this->users[$asked]['apps'] ?? [], true)]);
         }
         $session = $this->cookies[$cookies[self::SESSION] ?? ''] ?? null;
         $userId = $this->sessions[$session ?? ''] ?? null;
@@ -253,6 +254,10 @@ final class FakeAether
         foreach ($this->tokens as $token) {
             if ($token['secret'] === $secret && $token['expiresAt'] > new \DateTimeImmutable()) {
                 $user = $this->users[$token['user']];
+                // El token sigue vivo, pero sin acceso a Flowt no abre nada.
+                if (!\in_array('flowt', $user['apps'], true)) {
+                    return new JsonMockResponse(['message' => 'No tienes acceso a esta aplicación.'], ['http_code' => 403]);
+                }
 
                 return new JsonMockResponse(['jsonrpc' => '2.0', 'id' => 1, 'result' => ['structuredContent' => ['items' => [
                     ['id' => 'w1', 'nombre' => 'Caprichos de '.$user['name'], 'saldo_acumulado' => $user['euros']],
