@@ -18,7 +18,7 @@ Arriba sale lo que puedes comprar hoy. Debajo, lo que sigue en espera, con el mo
 
 ## Lo que no hace
 
-- Muchas tiendas grandes bloquean las lecturas automáticas. El radar no intenta saltarse ese bloqueo; en esas, el precio va a mano.
+- Muchas tiendas grandes bloquean las lecturas automáticas. El radar no intenta saltarse ese bloqueo; en esas, con un token de Apify, puede mirar en [idealo.es](https://www.idealo.es) lo que piden Amazon, MediaMarkt, PcComponentes y Fnac; sin él, el precio va a mano.
 - Solo trabaja con euros.
 - No apunta la compra en Flowt: el gasto ya entra allí por el correo del banco.
 

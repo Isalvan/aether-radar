@@ -47,13 +47,14 @@ final class TrackProductProcessor implements ProcessorInterface
         $product->setTargetPriceMinor($data->targetPriceMinor);
         $product->setWalletId('' === $data->walletId ? null : $data->walletId);
         $product->setReserveMinor($data->reserveMinor);
+        $product->setIdealoRef($data->idealoRef);
         $this->entityManager->persist($product);
         if (null !== $data->priceMinor) {
-            $product->priceSeen($data->priceMinor);
+            $product->priceSeen($data->priceMinor, PriceReading::MANUAL);
             $this->entityManager->persist(new PriceReading($product, $data->priceMinor, null, PriceReading::MANUAL, $now));
         }
         $this->evaluator->evaluate($product);
-        if (null !== $url) {
+        if (null !== $url || null !== $product->getIdealoRef()) {
             $this->bus->dispatch(new CheckPrice($product->getId()->toRfc4122()));
         }
 

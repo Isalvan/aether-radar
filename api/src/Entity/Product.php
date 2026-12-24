@@ -50,6 +50,9 @@ class Product
     public const string BOUGHT = 'bought';
     public const string DISCARDED = 'discarded';
 
+    public const string IDEALO_REF = '#^(\d{8,14}|https://www\.idealo\.es/precios/\d+(/\S*)?)$#D';
+    public const string IDEALO_HELP = 'Pega el enlace de un producto de idealo.es o su código de barras.';
+
     #[ORM\Id]
     #[ORM\Column(type: 'uuid')]
     #[Groups(['product:read', 'alert:read'])]
@@ -112,6 +115,29 @@ class Product
 
     #[ORM\Column]
     private int $failures = 0;
+
+    #[ORM\Column(length: 500, nullable: true)]
+    #[Assert\Length(max: 500)]
+    #[Assert\Regex(pattern: self::IDEALO_REF, message: self::IDEALO_HELP)]
+    #[Groups(['product:read', 'product:write'])]
+    #[ApiProperty(description: 'Enlace de idealo.es o código de barras, para cuando la tienda no deja leer.')]
+    private ?string $idealoRef = null;
+
+    /** Último intento, haya salido bien o mal: idealo se lee como mucho una vez al día. */
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $idealoCheckedAt = null;
+
+    /** La última lectura de idealo bajaba más de un 40 % y espera a que otra lo confirme. */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $pendingDrop = false;
+
+    #[ORM\Column(length: 16, nullable: true)]
+    #[Groups(['product:read'])]
+    private ?string $priceSource = null;
+
+    #[ORM\Column(length: 32, nullable: true)]
+    #[Groups(['product:read'])]
+    private ?string $priceShop = null;
 
     #[Groups(['product:read'])]
     private ?Assessment $assessment = null;
@@ -270,10 +296,71 @@ class Product
         $this->assessment = $assessment;
     }
 
-    public function priceSeen(int $priceMinor): void
+    public function priceSeen(int $priceMinor, string $source, ?string $shop = null): void
     {
         $this->currentPriceMinor = $priceMinor;
+        $this->priceSource = $source;
+        $this->priceShop = $shop;
+        $this->pendingDrop = false;
         $this->soldOut = false;
+    }
+
+    public function getPriceSource(): ?string
+    {
+        return $this->priceSource;
+    }
+
+    public function getPriceShop(): ?string
+    {
+        return $this->priceShop;
+    }
+
+    public function getIdealoRef(): ?string
+    {
+        return $this->idealoRef;
+    }
+
+    public function setIdealoRef(?string $idealoRef): void
+    {
+        $idealoRef = '' === $idealoRef ? null : $idealoRef;
+        if ($idealoRef === $this->idealoRef) {
+            return;
+        }
+        $this->idealoRef = $idealoRef;
+        $this->pendingDrop = false;
+        if (null !== $idealoRef && $this->isOpen()) {
+            $this->nextCheckAt ??= $this->createdAt;
+        } elseif (null === $this->url) {
+            $this->nextCheckAt = null;
+        }
+    }
+
+    public function canReadIdealo(\DateTimeImmutable $now): bool
+    {
+        return null === $this->idealoCheckedAt || $this->idealoCheckedAt <= $now->modify('-1 day');
+    }
+
+    public function idealoAttempted(\DateTimeImmutable $now): void
+    {
+        $this->idealoCheckedAt = $now;
+    }
+
+    /** Ya se ha leído idealo hoy: se deja todo como está hasta mañana. */
+    public function waitForIdealo(\DateTimeImmutable $now): void
+    {
+        $this->lastCheckedAt = $now;
+        $this->nextCheckAt = ($this->idealoCheckedAt ?? $now)->modify('+1 day');
+    }
+
+    /** RADAR-PRECIO-6: una bajada de más del 40 % solo vale si la lectura siguiente la repite. */
+    public function holdsDrop(int $priceMinor): bool
+    {
+        if ($this->pendingDrop || null === $this->currentPriceMinor || $priceMinor * 10 >= $this->currentPriceMinor * 6) {
+            return false;
+        }
+        $this->pendingDrop = true;
+
+        return true;
     }
 
     public function isSoldOut(): bool
@@ -317,6 +404,6 @@ class Product
         $this->boughtPriceMinor = null;
         $this->lastError = null;
         $this->failures = 0;
-        $this->nextCheckAt = null === $this->url ? null : $now;
+        $this->nextCheckAt = null === $this->url && null === $this->idealoRef ? null : $now;
     }
 }

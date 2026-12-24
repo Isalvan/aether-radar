@@ -1,7 +1,7 @@
 <script lang="ts">
   import { untrack } from 'svelte'
   import { euroText, money } from '../lib/money.ts'
-  import { closed, date, safeUrl } from '../lib/products.ts'
+  import { closed, date, priceOrigin, safeUrl } from '../lib/products.ts'
   import { fly } from 'svelte/transition'
   import { ms } from '../lib/motion.ts'
   import type { Product, Signal } from '../lib/types.ts'
@@ -27,6 +27,7 @@
   let done = $derived(closed(product))
   let paid = $derived(product.status === 'bought' ? product.boughtPriceMinor : null)
   let price = $derived(paid ?? product.currentPriceMinor)
+  let origin = $derived(paid === null ? priceOrigin(product) : null)
   let amount = $derived(price === null ? 'Sin leer' : money(price))
   // El sello solo cae cuando se cierra delante de ti, no al abrir la ficha.
   const before = untrack(() => product.status)
@@ -69,6 +70,7 @@
     {#key amount}
       <strong class="display price" style:--chars={amount.length} in:fly={{ y: 16, duration: ms(260) }}>{amount}</strong>
     {/key}
+    {#if origin}<small>{origin}</small>{/if}
   </div>
 </section>
 

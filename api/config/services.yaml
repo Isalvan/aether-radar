@@ -30,3 +30,12 @@ services:
             - timeout: 5
               max_duration: 8
               max_redirects: 0
+
+    # Apify tarda unos segundos en leer idealo. La dirección es fija, así que no sigue redirecciones.
+    app.apify_client:
+        class: Symfony\Contracts\HttpClient\HttpClientInterface
+        factory: ['Symfony\Component\HttpClient\HttpClient', 'create']
+        arguments:
+            - timeout: 30
+              max_duration: 45
+              max_redirects: 0

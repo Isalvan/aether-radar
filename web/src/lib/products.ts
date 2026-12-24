@@ -47,6 +47,7 @@ export interface ProductFields {
   target: string
   wallet: string
   reserve: string
+  idealo?: string
 }
 
 function productName(value: string) {
@@ -68,9 +69,13 @@ export function newProduct(fields: ProductFields, source: { link: string } | { p
     const url = safeUrl(source.link)
     if (!url) throw new Error('Pega un enlace de tienda que empiece por https:// o http://.')
     product = { url }
+  } else if (fields.idealo?.trim() && !source.price.trim()) {
+    // Con idealo no hace falta saber el precio: lo trae la primera lectura.
+    product = { name: productName(fields.name), idealoRef: fields.idealo.trim() }
   } else {
     product = { name: productName(fields.name), priceMinor: amount(source.price, 'El precio actual') }
   }
+  if (fields.idealo?.trim()) product.idealoRef = fields.idealo.trim()
   const { targetPriceMinor, walletId, reserveMinor } = values(fields)
   if (targetPriceMinor !== null) product.targetPriceMinor = targetPriceMinor
   if (walletId) product.walletId = walletId
@@ -86,7 +91,12 @@ export function changes(product: Product, fields: ProductFields): ProductPatch {
   if (targetPriceMinor !== product.targetPriceMinor) patch.targetPriceMinor = targetPriceMinor
   if (walletId !== product.walletId) patch.walletId = walletId
   if (reserveMinor !== product.reserveMinor) patch.reserveMinor = reserveMinor
+  if (fields.idealo !== undefined && (fields.idealo.trim() || null) !== (product.idealoRef ?? null)) patch.idealoRef = fields.idealo.trim() || null
   return patch
+}
+
+export function priceOrigin(product: Pick<Product, 'priceSource' | 'priceShop'>) {
+  return product.priceSource === 'idealo' ? `${product.priceShop} · según idealo` : null
 }
 
 const calendar = new Intl.DateTimeFormat('es-ES', {day: 'numeric', month: 'short', year: 'numeric'})
@@ -118,4 +128,4 @@ export function matches(product: Product, search: string) {
   return plain(search).split(/\s+/).every(word => name.includes(word))
 }
 
-export const sourceLabel = { demo: 'Demo', manual: 'A mano', shop: 'Tienda' }
+export const sourceLabel = { demo: 'Demo', manual: 'A mano', shop: 'Tienda', idealo: 'Según idealo' }

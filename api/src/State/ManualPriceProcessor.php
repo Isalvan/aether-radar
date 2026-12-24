@@ -37,7 +37,7 @@ final class ManualPriceProcessor implements ProcessorInterface
             throw new TooManyRequestsHttpException(3600, 'Has apuntado muchos precios seguidos. Prueba dentro de un rato.');
         }
         $price = (int) $data->priceMinor;
-        $product->priceSeen($price);
+        $product->priceSeen($price, PriceReading::MANUAL);
         $this->entityManager->persist(new PriceReading($product, $price, null, PriceReading::MANUAL, $this->clock->now()));
         $this->evaluator->evaluate($product);
 

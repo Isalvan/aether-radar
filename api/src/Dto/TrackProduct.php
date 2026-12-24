@@ -2,6 +2,7 @@
 
 namespace App\Dto;
 
+use App\Entity\Product;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
@@ -13,6 +14,10 @@ final class TrackProduct
 
     #[Assert\Length(max: 200)]
     public ?string $name = null;
+
+    #[Assert\Length(max: 500)]
+    #[Assert\Regex(pattern: Product::IDEALO_REF, message: Product::IDEALO_HELP)]
+    public ?string $idealoRef = null;
 
     #[Assert\Positive]
     #[Assert\LessThanOrEqual(100_000_000)]
@@ -38,7 +43,7 @@ final class TrackProduct
         if ('' === trim((string) $this->name)) {
             $context->buildViolation('Pon un enlace o un nombre.')->atPath('name')->addViolation();
         }
-        if (null === $this->priceMinor) {
+        if (null === $this->priceMinor && '' === trim((string) $this->idealoRef)) {
             $context->buildViolation('Sin enlace, hace falta el precio actual.')->atPath('priceMinor')->addViolation();
         }
     }

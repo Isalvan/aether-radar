@@ -228,6 +228,7 @@ export function demo(): Omit<Client, 'config' | 'connect' | 'disconnect'> {
     product: async id => show(find(id)),
     async add(data: NewProduct) {
       if ('url' in data) throw new ApiError(403, 'En la demo no se leen tiendas. Prueba con un nombre y un precio.')
+      if (!('priceMinor' in data)) invalid('Hace falta el precio actual.')
       const name = data.name?.trim() || invalid('Dale un nombre al producto.')
       if (!(data.priceMinor > 0)) invalid('Hace falta el precio actual.')
       const item = create(state, name, ago(0))

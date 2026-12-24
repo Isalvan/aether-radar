@@ -21,6 +21,7 @@ final readonly class Config
         public string $aetherXsrfCookie,
         public ?string $sentryDsn = null,
         public ?string $release = null,
+        public ?bool $idealo = null,
     ) {
     }
 }
