@@ -26,6 +26,7 @@
   let target = $state(asInput(original?.targetPriceMinor ?? null))
   let wallet = $state(original?.walletId ?? '')
   let reserve = $state(asInput(original?.reserveMinor || null))
+  let idealo = $state(original?.idealoRef ?? '')
   let pending = $state(false)
   let error = $state('')
   let unavailable = $derived(original?.walletId && !radar.wallets.some(w => w.id === original.walletId))
@@ -36,7 +37,7 @@
     pending = true
     error = ''
     try {
-      const fields = { name, target, wallet, reserve }
+      const fields = { name, target, wallet, reserve, ...(radar.idealo ? { idealo } : {}) }
       let result: Product
       if (original) {
         const patch = changes(original, fields)
@@ -45,7 +46,7 @@
       } else {
         const data = newProduct(fields, manual ? { price } : { link })
         result = await radar.client.add(data)
-        if (result.url && !result.lastError && result.currentPriceMinor === null) radar.poll(result)
+        if ((result.url || result.idealoRef) && !result.lastError && result.currentPriceMinor === null) radar.poll(result)
       }
       radar.update(result)
       radar.say(original ? 'Cambios guardados.' : 'Añadido al radar.')
@@ -74,13 +75,19 @@
       </label>
       {#if !original}
         <label>Precio actual (€)
-          <input bind:value={price} required disabled={pending} inputmode="decimal" placeholder="49,95" />
+          <input bind:value={price} required={!idealo.trim()} disabled={pending} inputmode="decimal" placeholder="49,95" />
         </label>
       {/if}
     {:else}
       <label>Enlace de la tienda
         <input type="url" required bind:value={link} placeholder="https://" autocomplete="url" disabled={pending} />
         <small>Buscaremos el nombre y el precio al guardar.</small>
+      </label>
+    {/if}
+    {#if radar.idealo}
+      <label>Idealo o código de barras
+        <input bind:value={idealo} disabled={pending} autocomplete="off" placeholder="Opcional" />
+        <small>Para tiendas que no dejan leer el precio: pega el enlace del producto en idealo.es o su código de barras. Solo cuentan Amazon, MediaMarkt, PcComponentes y Fnac.</small>
       </label>
     {/if}
     <label>Precio objetivo (€)

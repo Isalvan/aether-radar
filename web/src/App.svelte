@@ -96,7 +96,9 @@
 
   async function openAccount(token: string) {
     const session = await api(token).me()
-    show(new Radar(session, signal => api(token, signal, rejected), config!.authMode === 'token'))
+    const opened = new Radar(session, signal => api(token, signal, rejected), config!.authMode === 'token')
+    opened.idealo = !!config!.idealo
+    show(opened)
   }
 
   // Sin sesión se enseña la portada; si falla otra cosa, se puede reintentar.

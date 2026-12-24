@@ -19,6 +19,8 @@ export class Radar {
   toast = $state.raw<{ text: string } | null>(null)
   // La lista entra animada una sola vez, no cada vez que se vuelve a ella.
   shown = false
+  // El servidor puede leer idealo: se ofrece poner el enlace o el código de barras.
+  idealo = false
   client: Omit<Client, 'config' | 'connect' | 'disconnect'>
   // Solo en una instalación propia: con Aether, Flowt se conecta solo.
   connection: Pick<Client, 'connect' | 'disconnect'> | null
@@ -60,7 +62,7 @@ export class Radar {
       this.products = rows
       this.listError = ''
       for (const p of rows) {
-        if (!this.me.demo && !closed(p) && p.url && !p.lastCheckedAt && !p.lastError && p.currentPriceMinor === null &&
+        if (!this.me.demo && !closed(p) && (p.url || (this.idealo && p.idealoRef)) && !p.lastCheckedAt && !p.lastError && p.currentPriceMinor === null &&
             Date.now() - Date.parse(p.createdAt) < 60000 && !this.checking.includes(p.id)) {
           this.poll(p)
         }

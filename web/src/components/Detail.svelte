@@ -13,7 +13,7 @@
   import XCircle from '@lucide/svelte/icons/circle-x'
   import { message } from '../lib/api.ts'
   import { euroText, money } from '../lib/money.ts'
-  import { ago, closed, date, safeUrl, sourceLabel } from '../lib/products.ts'
+  import { ago, closed, date, priceOrigin, safeUrl, sourceLabel } from '../lib/products.ts'
   import type { Radar } from '../lib/radar.svelte.ts'
   import type { Product, Reading } from '../lib/types.ts'
   import ActionForm from './ActionForm.svelte'
@@ -165,12 +165,12 @@
         <h2>Última lectura</h2>
         <div aria-live="polite">
           {#if latest}
-            <p title={date(latest.observedAt, 'time')}><span class="when">{ago(latest.observedAt)}</span> · {sourceLabel[latest.source]}</p>
+            <p title={date(latest.observedAt, 'time')}><span class="when">{ago(latest.observedAt)}</span> · {(latest.source === 'idealo' && priceOrigin(product)) || sourceLabel[latest.source]}</p>
           {:else if !loading && !readingError}
             <p class="muted">Aún no hay precios registrados.</p>
           {/if}
           {#if product.lastCheckedAt && latest?.observedAt !== product.lastCheckedAt}
-            <p class="hint">Tienda consultada {ago(product.lastCheckedAt)}.</p>
+            <p class="hint">{product.url ? 'Tienda' : 'idealo'} consultad{product.url ? 'a' : 'o'} {ago(product.lastCheckedAt)}.</p>
           {/if}
           {#if product.lastError}
             <p class="issue"><CircleAlert />{euroText(product.lastError)}</p>

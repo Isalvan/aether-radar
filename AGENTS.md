@@ -6,7 +6,7 @@ Vigila precios y dice cuándo comprar. Instrucciones para cualquier agente; lo q
 - Repo propio con Symfony y API Platform, fuera de aether-backend. Es a propósito.
 - Lee las huchas de Flowt y nunca escribe en él. No se conecta con Zenith.
 - El acceso lo da la cuenta de Aether, no el radar. La conexión con Flowt tiene que ser automática. Lo que tiene que pasar está en el vault: `indice/comportamiento-comun.md` y el índice de este proyecto.
-- Si el precio no está claro, no se inventa: se pide a mano. No se salta el bloqueo de las tiendas.
+- Si el precio no está claro, no se inventa: se pide a mano. No se salta el bloqueo de las tiendas. Con `APIFY_TOKEN`, si una tienda bloquea se mira en idealo.es por Apify, solo Amazon, MediaMarkt, PcComponentes y Fnac, una vez al día (`RADAR-PRECIO-*`).
 - Solo euros.
 - Publicado desde el 2026-12-24 en https://radar.aetherhub.es. Se actualiza a mano, con los pasos de [INSTALAR.md](INSTALAR.md).
 - Los errores se avisan a Sentry solo desde la versión publicada, sin importes, correos ni datos de salud (AETHER-ERRORES-1 y 2). En una instalación propia viene apagado.

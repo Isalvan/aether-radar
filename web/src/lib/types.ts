@@ -12,6 +12,7 @@ export interface Config {
   aetherXsrfCookie: string
   sentryDsn?: string
   release?: string
+  idealo?: boolean
 }
 
 export type Signal = 'buy' | 'wait_price' | 'wait_money' | 'wait_both' | 'learning' | 'money_unknown' | 'sold_out'
@@ -48,11 +49,15 @@ export interface Product {
   closedAt: string | null
   lastCheckedAt: string | null
   lastError: string | null
+  idealoRef?: string | null
+  priceSource?: 'shop' | 'manual' | 'idealo' | 'demo' | null
+  priceShop?: string | null
   assessment: Assessment
 }
 
-export type ProductPatch = Partial<Pick<Product, 'name' | 'targetPriceMinor' | 'walletId' | 'reserveMinor'>>
-export type NewProduct = ({ url: string } | { name: string, priceMinor: number }) & {
+export type ProductPatch = Partial<Pick<Product, 'name' | 'targetPriceMinor' | 'walletId' | 'reserveMinor' | 'idealoRef'>>
+export type NewProduct = ({ url: string } | { name: string, priceMinor: number } | { name: string, idealoRef: string }) & {
+  idealoRef?: string
   targetPriceMinor?: number
   walletId?: string
   reserveMinor?: number
@@ -61,7 +66,7 @@ export type NewProduct = ({ url: string } | { name: string, priceMinor: number }
 export interface Reading {
   priceMinor: number
   claimedOriginalMinor: number | null
-  source: 'shop' | 'manual' | 'demo'
+  source: 'shop' | 'manual' | 'idealo' | 'demo'
   observedAt: string
 }
 

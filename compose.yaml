@@ -13,6 +13,7 @@ x-app: &app
     AETHER_HUB_URL: ${AETHER_HUB_URL:-https://hub.aetherhub.es}
     FLOWT_MCP_URL: ${FLOWT_MCP_URL:-https://api.aetherhub.es/mcp/flowt}
     SENTRY_DSN: ${SENTRY_DSN:-}
+    APIFY_TOKEN: ${APIFY_TOKEN:-}
     SENTRY_RELEASE: ${RADAR_IMAGE:-}
     SYMFONY_TRUSTED_PROXIES: private_ranges
     DEFAULT_URI: ${DEFAULT_URI:-http://localhost:8080}
