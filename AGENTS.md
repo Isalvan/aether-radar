@@ -9,6 +9,7 @@ Vigila precios y dice cuándo comprar. Instrucciones para cualquier agente; lo q
 - Si el precio no está claro, no se inventa: se pide a mano. No se salta el bloqueo de las tiendas.
 - Solo euros.
 - Publicado desde el 2026-12-24 en https://radar.aetherhub.es. Se actualiza a mano, con los pasos de [INSTALAR.md](INSTALAR.md).
+- Los errores se avisan a Sentry solo desde la versión publicada, sin importes, correos ni datos de salud (AETHER-ERRORES-1 y 2). En una instalación propia viene apagado.
 
 ## Cómo se programa aquí
 - `api/src/Pricing` son clases puras, sin base de datos. `api/src/State` lleva los providers y processors.

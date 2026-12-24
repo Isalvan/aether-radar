@@ -1,0 +1,16 @@
+when@prod:
+    sentry:
+        dsn: '%env(SENTRY_DSN)%'
+        options:
+            before_send: App\Errors\ErrorFilter
+            environment: production
+            # Sin huella del servidor ni avisos de PHP: solo excepciones y fallos fatales.
+            server_name: radar
+            error_types: E_ERROR | E_PARSE | E_CORE_ERROR | E_COMPILE_ERROR
+            max_breadcrumbs: 0
+            max_request_body_size: never
+            send_client_reports: false
+        messenger:
+            # Un mensaje que se va a reintentar todavía no es un fallo.
+            capture_soft_fails: false
+        tracing: false
