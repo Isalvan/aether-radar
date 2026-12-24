@@ -43,7 +43,12 @@ En **Admin · Aplicaciones** del Hub: clave `radar`, nombre `Aether Radar`, dire
 
 En `public_config` de esa ficha, `hub_card_url` con `https://radar.aetherhub.es/api/hub-card`, para que el Hub enseñe lo que toca comprar hoy.
 
-En el entorno del backend, añade `radar.aetherhub.es` a `SANCTUM_STATEFUL_DOMAINS` y recrea `app`.
+Añade `radar.aetherhub.es` a `SANCTUM_STATEFUL_DOMAINS` en `/opt/aether/vps/compose.vps.yml`, que manda sobre la lista de `.env.production`, y recrea solo `app`. Sin la primera línea arrancaría una versión antigua del backend:
+
+```bash
+export AETHER_VERSION=$(cat /opt/aether/vps/backend.version)
+/opt/aether/vps/dc up -d --no-deps app
+```
 
 ## 5. Publicar
 

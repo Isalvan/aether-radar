@@ -8,7 +8,7 @@ Vigila precios y dice cuándo comprar. Instrucciones para cualquier agente; lo q
 - El acceso lo da la cuenta de Aether, no el radar. La conexión con Flowt tiene que ser automática. Lo que tiene que pasar está en el vault: `indice/comportamiento-comun.md` y el índice de este proyecto.
 - Si el precio no está claro, no se inventa: se pide a mano. No se salta el bloqueo de las tiendas.
 - Solo euros.
-- Todavía no está publicado.
+- Publicado desde el 2026-12-24 en https://radar.aetherhub.es. Se actualiza a mano, con los pasos de [INSTALAR.md](INSTALAR.md).
 
 ## Cómo se programa aquí
 - `api/src/Pricing` son clases puras, sin base de datos. `api/src/State` lleva los providers y processors.

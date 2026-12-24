@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="#171f33">
+  <!-- El cuadro del Hub es siempre claro: este dibujo no cambia con el modo oscuro. -->
+  <g>
+    <rect x="6" y="3" width="8" height="4" rx="1.5"/>
+    <rect x="18" y="3" width="8" height="4" rx="1.5"/>
+    <path d="M10 10h12v10H10z"/>
+    <path fill="#2445ce" d="M1 19 5 8h10v13H1zm16 2V8h10l4 11v2Z"/>
+    <circle cx="8" cy="21" r="8"/>
+    <circle cx="24" cy="21" r="8"/>
+  </g>
+  <circle cx="16" cy="13" r="2.5" fill="#ff7849"/>
+  <g stroke="#fbf8ee" stroke-width="2">
+    <circle cx="8" cy="21" r="5"/>
+    <circle cx="24" cy="21" r="5"/>
+  </g>
+  <path d="m6 21 2-2m14 2 2-2" stroke="#fbf8ee" stroke-width="1.8" stroke-linecap="round"/>
+</svg>
