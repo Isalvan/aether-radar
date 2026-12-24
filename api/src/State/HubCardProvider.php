@@ -19,7 +19,7 @@ final class HubCardProvider implements ProviderInterface
     private const int MAX_NOTES = 3;
     private const array LOOK = [
         'background' => ['#fbf8ee'], 'ink' => '#171f33', 'button' => '#2445ce', 'button_ink' => '#fbf8ee',
-        'title_font' => 'plain', 'size' => 'normal', 'art' => '/radar.svg',
+        'title_font' => 'plain', 'size' => 'normal', 'art' => '/radar-hub.svg',
     ];
 
     public function __construct(
