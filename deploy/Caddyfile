@@ -21,7 +21,7 @@
 
 	handle {
 		root * /srv/web
-		header Content-Security-Policy "default-src 'self'; connect-src 'self' {$AETHER_API_URL:https://api.aetherhub.es}; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'"
+		header Content-Security-Policy "default-src 'self'; connect-src 'self' {$AETHER_API_URL:https://api.aetherhub.es} https://*.sentry.io; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'"
 
 		# Un fichero con huella que ya no existe es un 404, nunca la portada guardada un año.
 		@assets {

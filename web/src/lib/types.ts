@@ -10,6 +10,8 @@ export interface Config {
   aetherApiUrl: string
   aetherHubUrl: string
   aetherXsrfCookie: string
+  sentryDsn?: string
+  release?: string
 }
 
 export type Signal = 'buy' | 'wait_price' | 'wait_money' | 'wait_both' | 'learning' | 'money_unknown' | 'sold_out'

@@ -21,11 +21,18 @@ final class ConfigProvider implements ProviderInterface
         private readonly string $hubUrl,
         #[Autowire('%env(AETHER_XSRF_COOKIE)%')]
         private readonly string $xsrfCookie,
+        #[Autowire('%env(SENTRY_DSN)%')]
+        private readonly string $sentryDsn,
+        #[Autowire('%env(default::SENTRY_RELEASE)%')]
+        private readonly ?string $release,
     ) {
     }
 
     public function provide(Operation $operation, array $uriVariables = [], array $context = []): Config
     {
-        return new Config($this->mode->value, $this->publicUrl, $this->apiUrl, $this->hubUrl, $this->xsrfCookie);
+        // Con la clave de Sentry solo se pueden enviar avisos: puede verla el navegador. Sin ella no se menciona.
+        $sentryDsn = $this->sentryDsn ?: null;
+
+        return new Config($this->mode->value, $this->publicUrl, $this->apiUrl, $this->hubUrl, $this->xsrfCookie, $sentryDsn, $sentryDsn ? $this->release : null);
     }
 }

@@ -19,6 +19,8 @@ final readonly class Config
         public string $aetherApiUrl,
         public string $aetherHubUrl,
         public string $aetherXsrfCookie,
+        public ?string $sentryDsn = null,
+        public ?string $release = null,
     ) {
     }
 }

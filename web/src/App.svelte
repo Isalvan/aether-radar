@@ -3,6 +3,7 @@
   import { aetherLogin, aetherLogout, googleError, recall, remember } from './lib/aether.ts'
   import { api, ApiError, message, offline } from './lib/api.ts'
   import { demo, demoOpen, forgetDemo } from './lib/demo.ts'
+  import { startErrors } from './lib/errors.ts'
   import { closed } from './lib/products.ts'
   import { morph } from './lib/motion.ts'
   import { detailLink, route, sharedLink } from './lib/routes.ts'
@@ -111,7 +112,10 @@
     pending = true
     const googleIssue = entryError
     try {
-      config ??= await api().config()
+      if (!config) {
+        config = await api().config()
+        startErrors(config.sentryDsn, config.release)
+      }
       const token = savedToken()
       if (config.authMode === 'aether' || token) await openAccount(token)
       else restoring = false
